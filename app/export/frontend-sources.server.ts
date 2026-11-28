@@ -3,6 +3,7 @@ import blockActivityTimelineSource from "../puck/config/components/activity-time
 import blockAgendaCardSource from "../puck/config/components/agenda-card/agenda-card.tsx?raw";
 import blockAppSidebarSource from "../puck/config/components/app-sidebar/app-sidebar.tsx?raw";
 import blockAreaChartSource from "../puck/config/components/area-chart/area-chart.tsx?raw";
+import blockAuthFormSource from "../puck/config/components/auth-form/auth-form.tsx?raw";
 import blockBarChartSource from "../puck/config/components/bar-chart/bar-chart.tsx?raw";
 import blockBentoSource from "../puck/config/components/bento/bento.tsx?raw";
 import blockBreadcrumbNavSource from "../puck/config/components/breadcrumb-nav/breadcrumb-nav.tsx?raw";
@@ -12,6 +13,7 @@ import blockDashboardGridSource from "../puck/config/components/dashboard-grid/d
 import blockDataTableSource from "../puck/config/components/data-table/data-table.tsx?raw";
 import blockDividerSource from "../puck/config/components/divider/divider.tsx?raw";
 import blockDonutChartSource from "../puck/config/components/donut-chart/donut-chart.tsx?raw";
+import blockFileUploadSource from "../puck/config/components/file-upload/file-upload.tsx?raw";
 import blockFilterBarSource from "../puck/config/components/filter-bar/filter-bar.tsx?raw";
 import blockFooterSource from "../puck/config/components/footer/footer.tsx?raw";
 import blockFormBlockSource from "../puck/config/components/form-block/form-block.tsx?raw";
@@ -23,10 +25,13 @@ import blockLineChartSource from "../puck/config/components/line-chart/line-char
 import blockNotificationListSource from "../puck/config/components/notification-list/notification-list.tsx?raw";
 import blockPageHeaderSource from "../puck/config/components/page-header/page-header.tsx?raw";
 import blockProgressCardSource from "../puck/config/components/progress-card/progress-card.tsx?raw";
+import blockQuickActionsSource from "../puck/config/components/quick-actions/quick-actions.tsx?raw";
 import blockRecordListSource from "../puck/config/components/record-list/record-list.tsx?raw";
+import blockSettingsPanelSource from "../puck/config/components/settings-panel/settings-panel.tsx?raw";
 import blockSparklineCardSource from "../puck/config/components/sparkline-card/sparkline-card.tsx?raw";
 import blockStatsSource from "../puck/config/components/stats/stats.tsx?raw";
 import blockStatusBadgeGroupSource from "../puck/config/components/status-badge-group/status-badge-group.tsx?raw";
+import blockStepperFormSource from "../puck/config/components/stepper-form/stepper-form.tsx?raw";
 import blockTabsSectionSource from "../puck/config/components/tabs-section/tabs-section.tsx?raw";
 import blockUserSummaryCardSource from "../puck/config/components/user-summary-card/user-summary-card.tsx?raw";
 import sharedBadgeSource from "../puck/components/badge.tsx?raw";
@@ -41,6 +46,7 @@ import sharedFormSource from "../puck/components/form.tsx?raw";
 import sharedIconSource from "../puck/components/icon.tsx?raw";
 import sharedRootLayoutSource from "../puck/components/root/root-layout.tsx?raw";
 import sharedVisualSlotSource from "../puck/components/visual-slot.ts?raw";
+import uiAnimatedCheckboxSource from "../components/ui/animated-checkbox.tsx?raw";
 import uiAvatarSource from "../components/ui/avatar.tsx?raw";
 import uiBadgeSource from "../components/ui/badge.tsx?raw";
 import uiBreadcrumbSource from "../components/ui/breadcrumb.tsx?raw";
@@ -51,11 +57,14 @@ import uiCopyButtonSource from "../components/ui/copy-button.tsx?raw";
 import uiFallbackAvatarSource from "../components/ui/fallback-avatar.tsx?raw";
 import uiInputSource from "../components/ui/input.tsx?raw";
 import uiLabelSource from "../components/ui/label.tsx?raw";
+import uiLabelInputSource from "../components/ui/label-input.tsx?raw";
 import uiNavigationMenuSource from "../components/ui/navigation-menu.tsx?raw";
+import uiRichButtonSource from "../components/ui/rich-button.tsx?raw";
 import uiSeparatorSource from "../components/ui/separator.tsx?raw";
 import uiSheetSource from "../components/ui/sheet.tsx?raw";
 import uiSidebarSource from "../components/ui/sidebar.tsx?raw";
 import uiSkeletonSource from "../components/ui/skeleton.tsx?raw";
+import uiSwitchSource from "../components/ui/switch.tsx?raw";
 import uiTableSource from "../components/ui/table.tsx?raw";
 import uiTabsSource from "../components/ui/tabs.tsx?raw";
 import uiTextareaSource from "../components/ui/textarea.tsx?raw";
@@ -72,6 +81,7 @@ export const frontendSources: Readonly<Record<string, string>> = {
   "puck/config/components/agenda-card/agenda-card.tsx": blockAgendaCardSource,
   "puck/config/components/app-sidebar/app-sidebar.tsx": blockAppSidebarSource,
   "puck/config/components/area-chart/area-chart.tsx": blockAreaChartSource,
+  "puck/config/components/auth-form/auth-form.tsx": blockAuthFormSource,
   "puck/config/components/bar-chart/bar-chart.tsx": blockBarChartSource,
   "puck/config/components/bento/bento.tsx": blockBentoSource,
   "puck/config/components/breadcrumb-nav/breadcrumb-nav.tsx": blockBreadcrumbNavSource,
@@ -81,6 +91,7 @@ export const frontendSources: Readonly<Record<string, string>> = {
   "puck/config/components/data-table/data-table.tsx": blockDataTableSource,
   "puck/config/components/divider/divider.tsx": blockDividerSource,
   "puck/config/components/donut-chart/donut-chart.tsx": blockDonutChartSource,
+  "puck/config/components/file-upload/file-upload.tsx": blockFileUploadSource,
   "puck/config/components/filter-bar/filter-bar.tsx": blockFilterBarSource,
   "puck/config/components/footer/footer.tsx": blockFooterSource,
   "puck/config/components/form-block/form-block.tsx": blockFormBlockSource,
@@ -92,10 +103,13 @@ export const frontendSources: Readonly<Record<string, string>> = {
   "puck/config/components/notification-list/notification-list.tsx": blockNotificationListSource,
   "puck/config/components/page-header/page-header.tsx": blockPageHeaderSource,
   "puck/config/components/progress-card/progress-card.tsx": blockProgressCardSource,
+  "puck/config/components/quick-actions/quick-actions.tsx": blockQuickActionsSource,
   "puck/config/components/record-list/record-list.tsx": blockRecordListSource,
+  "puck/config/components/settings-panel/settings-panel.tsx": blockSettingsPanelSource,
   "puck/config/components/sparkline-card/sparkline-card.tsx": blockSparklineCardSource,
   "puck/config/components/stats/stats.tsx": blockStatsSource,
   "puck/config/components/status-badge-group/status-badge-group.tsx": blockStatusBadgeGroupSource,
+  "puck/config/components/stepper-form/stepper-form.tsx": blockStepperFormSource,
   "puck/config/components/tabs-section/tabs-section.tsx": blockTabsSectionSource,
   "puck/config/components/user-summary-card/user-summary-card.tsx": blockUserSummaryCardSource,
   "puck/components/badge.tsx": sharedBadgeSource,
@@ -110,6 +124,7 @@ export const frontendSources: Readonly<Record<string, string>> = {
   "puck/components/icon.tsx": sharedIconSource,
   "puck/components/root/root-layout.tsx": sharedRootLayoutSource,
   "puck/components/visual-slot.ts": sharedVisualSlotSource,
+  "components/ui/animated-checkbox.tsx": uiAnimatedCheckboxSource,
   "components/ui/avatar.tsx": uiAvatarSource,
   "components/ui/badge.tsx": uiBadgeSource,
   "components/ui/breadcrumb.tsx": uiBreadcrumbSource,
@@ -120,11 +135,14 @@ export const frontendSources: Readonly<Record<string, string>> = {
   "components/ui/fallback-avatar.tsx": uiFallbackAvatarSource,
   "components/ui/input.tsx": uiInputSource,
   "components/ui/label.tsx": uiLabelSource,
+  "components/ui/label-input.tsx": uiLabelInputSource,
   "components/ui/navigation-menu.tsx": uiNavigationMenuSource,
+  "components/ui/rich-button.tsx": uiRichButtonSource,
   "components/ui/separator.tsx": uiSeparatorSource,
   "components/ui/sheet.tsx": uiSheetSource,
   "components/ui/sidebar.tsx": uiSidebarSource,
   "components/ui/skeleton.tsx": uiSkeletonSource,
+  "components/ui/switch.tsx": uiSwitchSource,
   "components/ui/table.tsx": uiTableSource,
   "components/ui/tabs.tsx": uiTabsSource,
   "components/ui/textarea.tsx": uiTextareaSource,

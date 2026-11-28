@@ -270,7 +270,7 @@ describe("AccioDesign Fase 3 — Templates, Persistência Isolada e Compatibilid
   it("mantém compatibilidade integral entre Experimentar, Editar e Apresentar com o catálogo do Puck", () => {
     const registeredComponents = new Set(Object.keys(config.components));
     assert.equal(registeredComponents.has("KanbanBoard"), true);
-    assert.equal(registeredComponents.size, 30);
+    assert.equal(registeredComponents.size, 35);
 
     for (const template of GALLERY_TEMPLATES_META) {
       const data = instantiateTemplate(template.id);
@@ -474,7 +474,7 @@ describe("Fase 4 — contrato visual", () => {
 });
 
 describe("Fase 5 — frontend React exportado", () => {
-  it("inclui as 30 views e dependências permitidas sem incorporar o editor", async () => {
+  it("inclui as 35 views e dependências permitidas sem incorporar o editor", async () => {
     const { buildDesignFiles } = await import("../app/export/design-export.server");
     const blank = instantiateTemplate("em-branco");
     const data = {
@@ -779,7 +779,7 @@ describe("Fase 8.2 — Informações e atividades", () => {
       "NotificationList",
     ]);
 
-    assert.equal(Object.keys(config.components).length, 30);
+    assert.equal(Object.keys(config.components).length, 35);
     for (const name of category.components!) {
       assert.ok(config.components[name as keyof typeof config.components], name);
     }
@@ -1028,5 +1028,365 @@ describe("Fase 8.2 — Informações e atividades", () => {
     assert.equal(afterAddRemove.externalReadByKey.n1, false);
     assert.equal(afterAddRemove.externalReadByKey.n4, false);
     assert.equal("n3" in afterAddRemove.overrides, false);
+  });
+});
+
+describe("Fase 8.3 — Formulários e interação", () => {
+  it("amplia Formulários para Formulários e interação com 35 blocos preservando FormBlock e FilterBar", () => {
+    const category = config.categories?.formularios;
+    assert.ok(category);
+    assert.equal(category.title, "Formulários e interação");
+    assert.deepEqual(category.components, [
+      "FormBlock",
+      "FilterBar",
+      "AuthForm",
+      "SettingsPanel",
+      "FileUpload",
+      "StepperForm",
+      "QuickActions",
+    ]);
+
+    assert.equal(Object.keys(config.components).length, 35);
+    for (const name of category.components!) {
+      assert.ok(config.components[name as keyof typeof config.components], name);
+    }
+  });
+
+  it("empacota primitivas Spell UI, Switch e licença MIT seletivamente, com slot recursivo no StepperForm", async () => {
+    const { buildDesignFiles, buildDesignZip } = await import("../app/export/design-export.server");
+    const blocks = [
+      ["AuthForm", "auth-form", true, false],
+      ["SettingsPanel", "settings-panel", true, true],
+      ["FileUpload", "file-upload", false, false],
+      ["StepperForm", "stepper-form", true, false],
+      ["QuickActions", "quick-actions", true, false],
+    ] as const;
+
+    for (const template of ALL_TEMPLATES_META) {
+      const data = instantiateTemplate(template.id);
+      const files = buildDesignFiles({
+        id: `proj-8-3-check-${template.id}`,
+        name: template.name,
+        templateId: template.id,
+        createdAt: "",
+        updatedAt: "",
+        data,
+      });
+      assert.equal("frontend/src/components/ui/label-input.tsx" in files, false);
+      assert.equal("frontend/src/components/ui/rich-button.tsx" in files, false);
+      assert.equal("frontend/src/components/ui/animated-checkbox.tsx" in files, false);
+      assert.equal("frontend/src/components/ui/switch.tsx" in files, false);
+    }
+
+    for (const [type, slug, usesSpellUi, usesSwitch] of blocks) {
+      const entry = config.components[type];
+      const base = instantiateTemplate("em-branco", `Teste ${type}`);
+      const props = structuredClone(entry.defaultProps) as Record<string, unknown>;
+      props.id = `${type}-solo`;
+
+      if (type === "StepperForm") {
+        const steps = props.steps as Array<Record<string, unknown>>;
+        steps[0].content = [
+          {
+            type: "Divider",
+            props: { ...config.components.Divider.defaultProps, id: "step-divider", label: "Etapa 1" },
+          },
+        ];
+      }
+
+      base.content = [{ type, props }] as typeof base.content;
+
+      const project = {
+        id: `proj-${slug}`,
+        name: `Teste ${type}`,
+        templateId: "em-branco",
+        createdAt: "",
+        updatedAt: "",
+        data: base,
+      };
+      const files = buildDesignFiles(project);
+      const pkg = JSON.parse(files["frontend/package.json"]);
+
+      assert.equal("recharts" in pkg.dependencies, false, `${type} não deve incluir recharts`);
+      assert.equal("@puckeditor/core" in pkg.dependencies, false);
+      assert.ok(files[`frontend/src/puck/config/components/${slug}/${slug}.tsx`]);
+      assert.match(files["components.md"], new RegExp(type));
+
+      assert.equal(
+        "frontend/licenses/LICENSE-SPELLUI-MIT.txt" in files,
+        usesSpellUi,
+        `${type} LICENSE-SPELLUI-MIT.txt`
+      );
+      assert.equal(
+        "frontend/src/components/ui/switch.tsx" in files,
+        usesSwitch,
+        `${type} switch.tsx`
+      );
+
+      if (type === "AuthForm") {
+        assert.ok(files["frontend/src/components/ui/label-input.tsx"]);
+        assert.ok(files["frontend/src/components/ui/animated-checkbox.tsx"]);
+        assert.ok(files["frontend/src/components/ui/rich-button.tsx"]);
+        assert.equal("frontend/src/components/ui/switch.tsx" in files, false);
+      }
+      if (type === "FileUpload") {
+        assert.equal("frontend/src/components/ui/label-input.tsx" in files, false);
+        assert.equal("frontend/src/components/ui/rich-button.tsx" in files, false);
+        assert.equal("frontend/src/components/ui/animated-checkbox.tsx" in files, false);
+      }
+      if (type === "StepperForm") {
+        assert.ok(files["frontend/src/puck/config/components/divider/divider.tsx"]);
+        assert.match(files["frontend/src/main.tsx"], /"steps":\{"kind":"array","fields":\{"content":"slot"\}\}/);
+      }
+
+      assert.deepStrictEqual(await buildDesignZip(project), await buildDesignZip(project));
+    }
+  });
+
+  it("valida acessibilidade das primitivas Spell UI, validação de arquivos e reconciliação em SettingsPanel e StepperForm", async () => {
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { LabelInput } = await import("../app/components/ui/label-input");
+    const { AnimatedCheckbox } = await import("../app/components/ui/animated-checkbox");
+    const { RichButton } = await import("../app/components/ui/rich-button");
+    const {
+      SettingsPanel,
+      buildExternalSettingsMap,
+      parseSelectOptions,
+      reconcileSettingsState,
+    } = await import("../app/puck/config/components/settings-panel/settings-panel");
+    const { FileUpload, validateSelectedFiles, formatFileSizePtBr } = await import(
+      "../app/puck/config/components/file-upload/file-upload"
+    );
+    const { StepperForm } = await import(
+      "../app/puck/config/components/stepper-form/stepper-form"
+    );
+
+    const inputHtml = renderToStaticMarkup(
+      createElement(LabelInput, {
+        label: "Senha corporativa",
+        type: "password",
+        required: true,
+        error: "Campo obrigatório",
+        helperText: "Mínimo 8 caracteres",
+      })
+    );
+    const inputIdMatch = inputHtml.match(/<input[^>]*\bid="([^"]+)"/);
+    assert.ok(inputIdMatch);
+    assert.match(inputHtml, new RegExp(`<label[^>]*\\bfor="${inputIdMatch[1]}"`));
+    assert.match(inputHtml, /aria-invalid="true"/);
+    assert.match(inputHtml, /aria-describedby="[^"]*-helper [^"]*-error"/);
+    assert.match(inputHtml, /<button[^>]*type="button"[^>]*data-slot="password-toggle"/);
+
+    const checkboxHtml = renderToStaticMarkup(
+      createElement(AnimatedCheckbox, {
+        label: "Aceitar política",
+        description: "Obrigatório para prosseguir",
+        defaultChecked: true,
+        disabled: true,
+      })
+    );
+    assert.match(checkboxHtml, /role="checkbox"/);
+    assert.match(checkboxHtml, /aria-checked="true"/);
+    assert.match(checkboxHtml, /disabled=""/);
+
+    const buttonHtml = renderToStaticMarkup(
+      createElement(RichButton, { tone: "accent" }, "Confirmar")
+    );
+    assert.match(buttonHtml, /data-slot="rich-button"/);
+    assert.match(buttonHtml, /data-tone="accent"/);
+
+    // SettingsPanel parsing e reconciliação sem resetar em referência equivalente
+    assert.deepEqual(parseSelectOptions("Imediato|imediato, Semanal"), [
+      { label: "Imediato", value: "imediato" },
+      { label: "Semanal", value: "Semanal" },
+    ]);
+
+    const sections = [
+      {
+        id: "sec-1",
+        title: "Geral",
+        items: [
+          { id: "opt-a", label: "A", controlType: "switch" as const, checked: false },
+          { id: "opt-b", label: "B", controlType: "select" as const, value: "diario", options: "Diário|diario, Semanal|semanal" },
+        ],
+      },
+    ];
+    const initialSettings = {
+      externalById: buildExternalSettingsMap(sections),
+      overrides: { "opt-a": true },
+    };
+    const equivReconciled = reconcileSettingsState(
+      initialSettings,
+      buildExternalSettingsMap(structuredClone(sections))
+    );
+    assert.strictEqual(equivReconciled, initialSettings);
+
+    const updatedSections = structuredClone(sections);
+    updatedSections[0].items[1].value = "semanal";
+    const externalUpdated = reconcileSettingsState(
+      equivReconciled,
+      buildExternalSettingsMap(updatedSections)
+    );
+    assert.equal(externalUpdated.externalById["opt-b"], "semanal");
+    assert.deepEqual(externalUpdated.overrides, { "opt-a": true });
+
+    const settingsHtml = renderToStaticMarkup(
+      createElement(SettingsPanel, { title: "Ajustes", sections })
+    );
+    assert.match(settingsHtml, /role="switch"/);
+
+    // FileUpload validação local e estados externos
+    assert.equal(formatFileSizePtBr(1536), "1,5 KB");
+    const validation = validateSelectedFiles(
+      [
+        { name: "contrato.pdf", size: 500_000, type: "application/pdf" },
+        { name: "malware.exe", size: 20_000, type: "application/octet-stream" },
+        { name: "gigante.pdf", size: 5 * 1024 * 1024, type: "application/pdf" },
+        { name: "extra1.png", size: 50_000, type: "image/png" },
+        { name: "extra2.png", size: 50_000, type: "image/png" },
+      ],
+      1,
+      { accept: ".pdf,.png", maxSizeMb: 2, maxFiles: 3, multiple: true }
+    );
+    assert.deepEqual(validation.acceptedIndices, [0, 3]);
+    assert.deepEqual(
+      validation.rejections.map((item) => item.reason),
+      ["invalid-type", "file-too-large", "too-many-files"]
+    );
+
+    const uploadErrorHtml = renderToStaticMarkup(
+      createElement(FileUpload, {
+        title: "Upload",
+        status: "error",
+        statusMessage: "Falha no servidor de destino.",
+        files: [],
+      })
+    );
+    assert.match(uploadErrorHtml, /data-slot="upload-status-error"/);
+    assert.match(uploadErrorHtml, /Falha no servidor de destino\./);
+
+    const uploadSuccessHtml = renderToStaticMarkup(
+      createElement(FileUpload, {
+        title: "Upload",
+        status: "success",
+        statusMessage: "Confirmado pelo servidor.",
+        files: [],
+      })
+    );
+    assert.match(uploadSuccessHtml, /data-slot="upload-status-success"/);
+
+    // StepperForm: semântica region sem role="tabpanel", painéis associados e montados para preservar dados + aria-current
+    const stepperHtml = renderToStaticMarkup(
+      createElement(StepperForm, {
+        title: "Fluxo",
+        steps: [
+          { id: "e1", title: "Passo 1", content: () => createElement("span", null, "Conteúdo 1") },
+          { id: "e2", title: "Passo 2", content: () => createElement("span", null, "Conteúdo 2") },
+        ],
+      })
+    );
+    assert.doesNotMatch(stepperHtml, /role="tabpanel"/);
+    assert.match(stepperHtml, /<section[^>]*role="region"/);
+    const stepTriggerMatch = stepperHtml.match(
+      /<button[^>]*id="([^"]+)"[^>]*data-slot="stepper-step-trigger"[^>]*aria-controls="([^"]+)"/
+    );
+    assert.ok(stepTriggerMatch);
+    assert.match(
+      stepperHtml,
+      new RegExp(`<section[^>]*role="region"[^>]*id="${stepTriggerMatch[2]}"[^>]*aria-labelledby="${stepTriggerMatch[1]}"`)
+    );
+    assert.match(stepperHtml, /aria-current="step"/);
+    assert.match(stepperHtml, /Conteúdo 1/);
+    assert.match(stepperHtml, /Conteúdo 2/);
+    assert.match(stepperHtml, /hidden=""/);
+  });
+
+  it("valida formato de e-mail (obrigatório e opcional), exclui desabilitados e suporta rememberMe controlado no AuthForm", async () => {
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const {
+      AuthForm,
+      isValidEmailAddress,
+      validateAuthFormSubmission,
+    } = await import("../app/puck/config/components/auth-form/auth-form");
+
+    assert.equal(isValidEmailAddress("beatriz@empresa.com.br"), true);
+    assert.equal(isValidEmailAddress("ana.silva+ops@sub-1.empresa.io"), true);
+    for (const badEmail of [
+      "email-invalido",
+      "ana@empresa!.com",
+      "ana@empresa_corp.com",
+      "ana@-empresa.com",
+      "ana@empresa-.com",
+      "ana@empresa.com!",
+      ".ana@empresa.com",
+      "ana.@empresa.com",
+      "ana..silva@empresa.com",
+      "ana(1)@empresa.com",
+      "a@b",
+      "a@.com",
+      "a@empresa..com",
+      `ana@${"a".repeat(64)}.com`,
+    ]) {
+      assert.equal(isValidEmailAddress(badEmail), false, `${badEmail} deve ser inválido`);
+    }
+
+    const fields = [
+      { label: "E-mail corporativo", name: "email", type: "email" as const, required: true },
+      { label: "E-mail de recuperação", name: "backupEmail", type: "email" as const, required: false },
+      { label: "Senha", name: "password", type: "password" as const, required: true },
+      { label: "Código do tenant", name: "tenantCode", type: "text" as const, required: true, disabled: true },
+    ];
+
+    // E-mail obrigatório com caractere inválido no domínio
+    const invalidRequired = validateAuthFormSubmission(fields, {
+      email: "ana@empresa!.com",
+      backupEmail: "",
+      password: "123",
+      tenantCode: "T-01",
+    });
+    assert.equal(invalidRequired.firstInvalidName, "email");
+    assert.match(invalidRequired.errors.email ?? "", /e-mail válido/);
+    assert.equal("tenantCode" in invalidRequired.values, false);
+
+    // E-mail opcional preenchido incorretamente (incluindo caractere inválido no domínio)
+    const invalidOptional = validateAuthFormSubmission(fields, {
+      email: "ana@empresa.com.br",
+      backupEmail: "ana@empresa!.com",
+      password: "123",
+      tenantCode: "T-01",
+    });
+    assert.equal(invalidOptional.firstInvalidName, "backupEmail");
+    assert.match(invalidOptional.errors.backupEmail ?? "", /e-mail válido/);
+    assert.equal(invalidOptional.errors.tenantCode, undefined);
+    assert.equal("tenantCode" in invalidOptional.values, false);
+
+    // E-mail opcional vazio + válido + exclusão de campo desabilitado do payload
+    const validResult = validateAuthFormSubmission(fields, {
+      email: "ana@empresa.com.br",
+      backupEmail: "",
+      password: "123",
+      tenantCode: "T-01",
+    });
+    assert.equal(validResult.firstInvalidName, null);
+    assert.deepEqual(validResult.errors, {});
+    assert.deepEqual(validResult.values, {
+      email: "ana@empresa.com.br",
+      backupEmail: "",
+      password: "123",
+    });
+    assert.equal("tenantCode" in validResult.values, false);
+
+    const controlledRememberHtml = renderToStaticMarkup(
+      createElement(AuthForm, {
+        title: "Login Controlado",
+        mode: "login",
+        fields,
+        rememberMe: true,
+        onRememberMeChange: () => {},
+      })
+    );
+    assert.match(controlledRememberHtml, /role="checkbox"[^>]*aria-checked="true"/);
   });
 });

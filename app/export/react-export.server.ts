@@ -146,7 +146,10 @@ export function buildReactFiles(project: LocalProject, theme: AccioThemeDocument
   const json = (value: unknown) => JSON.stringify(value, null, 2) + "\n";
   const usesSpellUi =
     Object.hasOwn(files, "src/components/ui/fallback-avatar.tsx") ||
-    Object.hasOwn(files, "src/components/ui/copy-button.tsx");
+    Object.hasOwn(files, "src/components/ui/copy-button.tsx") ||
+    Object.hasOwn(files, "src/components/ui/label-input.tsx") ||
+    Object.hasOwn(files, "src/components/ui/rich-button.tsx") ||
+    Object.hasOwn(files, "src/components/ui/animated-checkbox.tsx");
 
   const frontend = {
     ...files,

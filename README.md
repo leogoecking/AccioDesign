@@ -4,7 +4,7 @@
 
 Escolha uma estrutura, experimente temas e aprove o resultado no navegador antes de implementar as funcionalidades. O AccioDesign exporta um **frontend React reutilizável e executável**, junto com o contrato visual e uma skill que orienta agentes a trabalhar sobre o código aprovado. Assim, a equipe pode evoluir a interface sem recomeçar a implementação a partir de uma captura, um protótipo ou um prompt.
 
-- **Composição visual** com Puck, três templates, uma estrutura em branco e um catálogo de 30 blocos (incluindo **Gráficos e análise** e **Informações e atividades** com `ActivityTimeline`, `RecordList`, `ProgressCard`, `AgendaCard` e `NotificationList`).
+- **Composição visual** com Puck, três templates, uma estrutura em branco e um catálogo de 35 blocos (incluindo **Gráficos e análise**, **Informações e atividades** e **Formulários e interação** com `AuthForm`, `SettingsPanel`, `FileUpload`, `StepperForm` e `QuickActions`).
 - **Personalização em tempo real** com 43 presets, temas claro e escuro, tipografia, densidade, largura e navegação.
 - **Exportação local** com o documento, os tokens e as views React usadas na apresentação.
 - **Integração com agentes** com instruções de reutilização e verificação para Codex e Antigravity.
