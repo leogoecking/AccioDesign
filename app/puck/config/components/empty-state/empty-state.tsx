@@ -35,34 +35,50 @@ export interface EmptyStateViewProps {
   onSecondaryAction?: () => void;
 }
 
-const PRESET_DEFAULTS: Record<
+export const EMPTY_STATE_PRESETS: Record<
   Exclude<EmptyStatePreset, "custom">,
-  { icon: IconName; title: string; description: string }
+  {
+    icon: IconName;
+    badgeLabel: string;
+    title: string;
+    description: string;
+    primaryActionLabel: string;
+    secondaryActionLabel: string;
+  }
 > = {
   "no-records": {
     icon: "inbox",
+    badgeLabel: "Sem registros",
     title: "Nenhum registro cadastrado",
     description:
       "Cadastre o primeiro item ou importe uma base existente para iniciar o acompanhamento.",
+    primaryActionLabel: "Novo registro",
+    secondaryActionLabel: "Importar base",
   },
   "no-results": {
     icon: "search",
+    badgeLabel: "Sem resultados",
     title: "Nenhum resultado encontrado",
     description:
       "Ajuste os filtros aplicados ou tente pesquisar por outro identificador.",
+    primaryActionLabel: "Limpar filtros",
+    secondaryActionLabel: "Nova busca",
   },
   unavailable: {
     icon: "alert-circle",
+    badgeLabel: "Indisponível",
     title: "Dados temporariamente indisponíveis",
     description:
       "Não foi possível carregar os registros neste momento. Tente atualizar novamente em instantes.",
+    primaryActionLabel: "Tentar novamente",
+    secondaryActionLabel: "Ver status",
   },
 };
 
 export const EmptyState = ({
   preset = "no-records",
   variant = "centered",
-  icon = "inbox",
+  icon,
   badgeLabel,
   title,
   description,
@@ -79,7 +95,7 @@ export const EmptyState = ({
   const [demoNotice, setDemoNotice] = useState<string | null>(null);
 
   const presetMeta =
-    preset !== "custom" ? PRESET_DEFAULTS[preset] : undefined;
+    preset !== "custom" ? EMPTY_STATE_PRESETS[preset] : undefined;
 
   const resolvedTitle =
     typeof title === "string"
@@ -158,6 +174,7 @@ export const EmptyState = ({
             >
               <span
                 aria-hidden="true"
+                data-empty-icon={resolvedIcon}
                 className={cn(
                   "flex shrink-0 items-center justify-center rounded-2xl border border-border bg-muted/40 text-muted-foreground",
                   isCompact ? "size-10" : "size-12"

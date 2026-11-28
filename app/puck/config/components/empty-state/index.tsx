@@ -1,8 +1,81 @@
-import type { ComponentConfig } from "@puckeditor/core";
+import type { ComponentConfig, ResolveDataTrigger } from "@puckeditor/core";
 import { icon, padding, paddingDefaults } from "~/puck/config/fields";
-import { EmptyState, type EmptyStateViewProps } from "./empty-state";
+import {
+  EMPTY_STATE_PRESETS,
+  EmptyState,
+  type EmptyStatePreset,
+  type EmptyStateViewProps,
+} from "./empty-state";
 
 export type EmptyStateProps = EmptyStateViewProps;
+
+type EmptyStatePresetField =
+  | "icon"
+  | "badgeLabel"
+  | "title"
+  | "description"
+  | "primaryActionLabel"
+  | "secondaryActionLabel";
+
+const PRESET_CONTROLLED_FIELDS: readonly EmptyStatePresetField[] = [
+  "icon",
+  "badgeLabel",
+  "title",
+  "description",
+  "primaryActionLabel",
+  "secondaryActionLabel",
+];
+
+function isKnownPresetFieldValue(
+  field: EmptyStatePresetField,
+  value: unknown
+): boolean {
+  if (value === undefined || value === null) return true;
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  if (trimmed.length === 0) return true;
+  if (field === "icon" && trimmed === "none") return true;
+  return Object.values(EMPTY_STATE_PRESETS).some(
+    (preset) => preset[field] === value
+  );
+}
+
+export function resolveEmptyStatePresetProps(
+  props: EmptyStateProps,
+  lastProps: EmptyStateProps | null,
+  changed: Partial<Record<keyof EmptyStateProps, boolean>> | undefined,
+  trigger: ResolveDataTrigger
+): EmptyStateProps {
+  if (
+    trigger !== "replace" ||
+    !lastProps ||
+    !changed?.preset ||
+    lastProps.preset === props.preset
+  ) {
+    return props;
+  }
+
+  const nextPreset: EmptyStatePreset = props.preset ?? "custom";
+  if (nextPreset === "custom" || !(nextPreset in EMPTY_STATE_PRESETS)) {
+    return props;
+  }
+
+  const nextDefaults = EMPTY_STATE_PRESETS[nextPreset];
+  const updated: EmptyStateProps = { ...props };
+
+  for (const field of PRESET_CONTROLLED_FIELDS) {
+    if (!isKnownPresetFieldValue(field, props[field])) {
+      continue;
+    }
+    if (field === "icon") {
+      updated.icon = nextDefaults.icon;
+    } else {
+      updated[field] = nextDefaults[field];
+    }
+  }
+
+  return updated;
+}
 
 export const conf: ComponentConfig<EmptyStateProps> = {
   label: "Estado Vazio",
@@ -72,18 +145,25 @@ export const conf: ComponentConfig<EmptyStateProps> = {
   defaultProps: {
     preset: "no-records",
     variant: "centered",
-    icon: "inbox",
-    badgeLabel: "Sem registros",
-    title: "Nenhuma fatura encontrada neste filtro",
-    description:
-      "Ajuste o período selecionado ou crie um novo lançamento manual para esta competência.",
-    primaryActionLabel: "Novo lançamento",
+    icon: EMPTY_STATE_PRESETS["no-records"].icon,
+    badgeLabel: EMPTY_STATE_PRESETS["no-records"].badgeLabel,
+    title: EMPTY_STATE_PRESETS["no-records"].title,
+    description: EMPTY_STATE_PRESETS["no-records"].description,
+    primaryActionLabel: EMPTY_STATE_PRESETS["no-records"].primaryActionLabel,
     primaryActionUrl: "",
     primaryActionTone: "primary",
-    secondaryActionLabel: "Limpar filtros",
+    secondaryActionLabel: EMPTY_STATE_PRESETS["no-records"].secondaryActionLabel,
     secondaryActionUrl: "",
     padding: paddingDefaults,
   },
+  resolveData: (data, { changed, lastData, trigger }) => ({
+    props: resolveEmptyStatePresetProps(
+      data.props,
+      lastData?.props ?? null,
+      changed,
+      trigger
+    ),
+  }),
   render: EmptyState,
 };
 

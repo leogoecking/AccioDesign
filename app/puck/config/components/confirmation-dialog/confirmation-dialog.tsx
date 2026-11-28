@@ -255,14 +255,20 @@ export const ConfirmationDialog = ({
                         {dialogIcon}
                         <AlertDialogTitle>{title}</AlertDialogTitle>
                       </div>
+                    </AlertDialogHeader>
+
+                    <div
+                      data-slot="confirmation-dialog-body"
+                      className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1"
+                    >
                       <AlertDialogDescription id={`${dialogId}-desc`}>
                         {description}
                       </AlertDialogDescription>
-                    </AlertDialogHeader>
 
-                    <p className="rounded-lg border border-dashed border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-                      Confirmação demonstrativa: conecte <code>onConfirm</code> para executar a operação real no sistema.
-                    </p>
+                      <p className="rounded-lg border border-dashed border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                        Confirmação demonstrativa: conecte <code>onConfirm</code> para executar a operação real no sistema.
+                      </p>
+                    </div>
 
                     <AlertDialogFooter>
                       <AlertDialogCancel asChild>

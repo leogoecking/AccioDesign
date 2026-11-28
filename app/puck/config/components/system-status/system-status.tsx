@@ -3,6 +3,7 @@ import {
   Activity,
   AlertTriangle,
   CheckCircle2,
+  HelpCircle,
   ServerCrash,
   Wrench,
 } from "lucide-react";
@@ -34,10 +35,26 @@ export type OverallHealthStatus = ServiceHealthStatus | "unknown";
 export interface SystemServiceItem {
   id?: string;
   name: string;
-  status: ServiceHealthStatus;
+  status: ServiceHealthStatus | "unknown";
   latencyMs?: number;
   incidentDescription?: string;
   updatedAt?: string;
+}
+
+const VALID_SERVICE_STATUSES = new Set<string>([
+  "operational",
+  "degraded",
+  "outage",
+  "maintenance",
+]);
+
+export function normalizeServiceHealthStatus(
+  status: unknown
+): OverallHealthStatus {
+  if (typeof status === "string" && VALID_SERVICE_STATUSES.has(status)) {
+    return status as ServiceHealthStatus;
+  }
+  return "unknown";
 }
 
 export interface SystemStatusViewProps {
@@ -59,7 +76,7 @@ export interface OverallStatusSummary {
 }
 
 const STATUS_META: Record<
-  ServiceHealthStatus,
+  OverallHealthStatus,
   {
     label: string;
     badgeVariant: "secondary" | "outline" | "destructive";
@@ -91,12 +108,22 @@ const STATUS_META: Record<
     dotClass: "bg-primary",
     Icon: Wrench,
   },
+  unknown: {
+    label: "Desconhecido",
+    badgeVariant: "outline",
+    dotClass: "bg-muted-foreground/60",
+    Icon: HelpCircle,
+  },
 };
 
 export function deriveOverallSystemStatus(
   services: SystemServiceItem[]
 ): OverallStatusSummary {
-  const safeServices = Array.isArray(services) ? services : [];
+  const safeServices = Array.isArray(services)
+    ? services.filter((item): item is SystemServiceItem =>
+        Boolean(item && typeof item === "object")
+      )
+    : [];
   if (safeServices.length === 0) {
     return {
       status: "unknown",
@@ -105,7 +132,19 @@ export function deriveOverallSystemStatus(
     };
   }
 
-  const outageCount = safeServices.filter((s) => s.status === "outage").length;
+  let outageCount = 0;
+  let degradedCount = 0;
+  let maintenanceCount = 0;
+  let unknownCount = 0;
+
+  for (const service of safeServices) {
+    const normalized = normalizeServiceHealthStatus(service.status);
+    if (normalized === "outage") outageCount += 1;
+    else if (normalized === "degraded") degradedCount += 1;
+    else if (normalized === "maintenance") maintenanceCount += 1;
+    else if (normalized === "unknown") unknownCount += 1;
+  }
+
   if (outageCount > 0) {
     return {
       status: "outage",
@@ -114,9 +153,6 @@ export function deriveOverallSystemStatus(
     };
   }
 
-  const degradedCount = safeServices.filter(
-    (s) => s.status === "degraded"
-  ).length;
   if (degradedCount > 0) {
     return {
       status: "degraded",
@@ -125,14 +161,19 @@ export function deriveOverallSystemStatus(
     };
   }
 
-  const maintenanceCount = safeServices.filter(
-    (s) => s.status === "maintenance"
-  ).length;
   if (maintenanceCount > 0) {
     return {
       status: "maintenance",
       label: "Manutenção",
       summary: `${maintenanceCount} serviço(s) em janela de manutenção.`,
+    };
+  }
+
+  if (unknownCount > 0) {
+    return {
+      status: "unknown",
+      label: "Desconhecido",
+      summary: `${unknownCount} serviço(s) com estado desconhecido ou inválido.`,
     };
   }
 
@@ -154,7 +195,11 @@ export const SystemStatus = ({
   emptyMessage = "Nenhum serviço monitorado configurado.",
   padding,
 }: SystemStatusViewProps) => {
-  const safeServices = Array.isArray(services) ? services : [];
+  const safeServices = Array.isArray(services)
+    ? services.filter((item): item is SystemServiceItem =>
+        Boolean(item && typeof item === "object")
+      )
+    : [];
   const overall = deriveOverallSystemStatus(safeServices);
   const isCompact = variant === "compact";
 
@@ -231,8 +276,10 @@ export const SystemStatus = ({
                 className="overflow-hidden rounded-xl border border-border/80 bg-card"
               >
                 {safeServices.map((service, index) => {
-                  const meta =
-                    STATUS_META[service.status] ?? STATUS_META.operational;
+                  const normalizedStatus = normalizeServiceHealthStatus(
+                    service.status
+                  );
+                  const meta = STATUS_META[normalizedStatus];
                   const StatusIcon = meta.Icon;
                   const key = service.id || `${index}-${service.name}`;
 
@@ -241,7 +288,7 @@ export const SystemStatus = ({
                       {index > 0 ? <Separator /> : null}
                       <li
                         data-slot="system-service-item"
-                        data-service-status={service.status}
+                        data-service-status={normalizedStatus}
                         className={cn(
                           "flex min-w-0 flex-col gap-2",
                           isCompact ? "px-3 py-2.5" : "px-4 py-3"

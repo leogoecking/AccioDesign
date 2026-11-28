@@ -1578,4 +1578,192 @@ describe("Fase 8.4 — Feedback e estados", () => {
     assert.match(statusHtml, /Indisponível/);
     assert.match(statusHtml, /65 ms/);
   });
+
+  it("hardening: rolagem em viewport reduzida no ConfirmationDialog, estados desconhecidos no SystemStatus e troca segura de presets no EmptyState", async () => {
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { ConfirmationDialog } = await import(
+      "../app/puck/config/components/confirmation-dialog/confirmation-dialog"
+    );
+    const {
+      EMPTY_STATE_PRESETS,
+      EmptyState,
+    } = await import("../app/puck/config/components/empty-state/empty-state");
+    const {
+      conf: emptyStateConf,
+      resolveEmptyStatePresetProps,
+    } = await import("../app/puck/config/components/empty-state/index");
+    const {
+      SystemStatus,
+      deriveOverallSystemStatus,
+      normalizeServiceHealthStatus,
+    } = await import("../app/puck/config/components/system-status/system-status");
+    const { paddingDefaults } = await import("../app/puck/config/fields");
+
+    // 1. ConfirmationDialog / AlertDialogContent com limite relativo à viewport e rolagem interna
+    const [{ readFile }, path] = await Promise.all([
+      import("node:fs/promises"),
+      import("node:path"),
+    ]);
+    const [alertDialogSource, confirmationSource] = await Promise.all([
+      readFile(path.join(process.cwd(), "app/components/ui/alert-dialog.tsx"), "utf8"),
+      readFile(
+        path.join(
+          process.cwd(),
+          "app/puck/config/components/confirmation-dialog/confirmation-dialog.tsx"
+        ),
+        "utf8"
+      ),
+    ]);
+    assert.match(alertDialogSource, /max-h-\[calc\(100dvh-2rem\)\]/);
+    assert.match(alertDialogSource, /overflow-y-auto/);
+    assert.match(confirmationSource, /data-slot="confirmation-dialog-body"/);
+    assert.match(confirmationSource, /min-h-0 flex-1 space-y-3 overflow-y-auto/);
+
+    // 2. SystemStatus: desconhecidos/inválidos nunca viram operacionais e respeitam prioridade crítica
+    assert.equal(normalizeServiceHealthStatus("operational"), "operational");
+    assert.equal(normalizeServiceHealthStatus("offline"), "unknown");
+    assert.equal(normalizeServiceHealthStatus(""), "unknown");
+    assert.equal(normalizeServiceHealthStatus(null), "unknown");
+    assert.equal(normalizeServiceHealthStatus(undefined), "unknown");
+
+    assert.equal(
+      deriveOverallSystemStatus([
+        { name: "Integração A", status: "offline" as unknown as "operational" },
+      ]).status,
+      "unknown"
+    );
+    assert.equal(
+      deriveOverallSystemStatus([
+        { name: "Pagamentos", status: "operational" },
+        { name: "Legado", status: "status-invalido" as unknown as "operational" },
+      ]).status,
+      "unknown"
+    );
+    assert.equal(
+      deriveOverallSystemStatus([
+        { name: "Legado", status: "unknown" },
+        { name: "ERP", status: "maintenance" },
+      ]).status,
+      "maintenance"
+    );
+    assert.equal(
+      deriveOverallSystemStatus([
+        { name: "Legado", status: "unknown" },
+        { name: "SEFAZ", status: "degraded" },
+      ]).status,
+      "degraded"
+    );
+    assert.equal(
+      deriveOverallSystemStatus([
+        { name: "Legado", status: "unknown" },
+        { name: "Auth", status: "outage" },
+      ]).status,
+      "outage"
+    );
+
+    const unknownStatusHtml = renderToStaticMarkup(
+      createElement(SystemStatus, {
+        title: "Integração Externa",
+        variant: "default",
+        services: [
+          { name: "API OK", status: "operational" },
+          { name: "Conector Legado", status: "offline" as unknown as "operational" },
+        ],
+      })
+    );
+    assert.match(unknownStatusHtml, /data-overall-status="unknown"/);
+    assert.match(unknownStatusHtml, /Estado geral: Desconhecido/);
+    assert.match(unknownStatusHtml, /data-service-status="unknown"/);
+    assert.match(unknownStatusHtml, /Desconhecido/);
+    assert.doesNotMatch(
+      unknownStatusHtml.replace(/API OK[\s\S]*?Operacional/, ""),
+      /Operacional/
+    );
+
+    // 3. EmptyState: troca de presets no Puck preserva personalizações e compatibilidade com documentos salvos
+    const initialEmptyProps = {
+      ...(emptyStateConf.defaultProps as import("../app/puck/config/components/empty-state/index").EmptyStateProps),
+      padding: paddingDefaults,
+    };
+
+    const toNoResults = resolveEmptyStatePresetProps(
+      { ...initialEmptyProps, preset: "no-results" },
+      initialEmptyProps,
+      { preset: true },
+      "replace"
+    );
+    assert.equal(toNoResults.icon, EMPTY_STATE_PRESETS["no-results"].icon);
+    assert.equal(toNoResults.title, EMPTY_STATE_PRESETS["no-results"].title);
+    assert.equal(toNoResults.description, EMPTY_STATE_PRESETS["no-results"].description);
+    assert.equal(toNoResults.badgeLabel, EMPTY_STATE_PRESETS["no-results"].badgeLabel);
+    assert.equal(
+      toNoResults.primaryActionLabel,
+      EMPTY_STATE_PRESETS["no-results"].primaryActionLabel
+    );
+
+    // Personalização parcial: título e ícone editados pelo usuário permanecem, descrição ainda padrão muda
+    const customizedProps = {
+      ...toNoResults,
+      title: "Minha lista customizada",
+      icon: "folder" as const,
+    };
+    const toUnavailablePreservingCustom = resolveEmptyStatePresetProps(
+      { ...customizedProps, preset: "unavailable" },
+      customizedProps,
+      { preset: true },
+      "replace"
+    );
+    assert.equal(toUnavailablePreservingCustom.title, "Minha lista customizada");
+    assert.equal(toUnavailablePreservingCustom.icon, "folder");
+    assert.equal(
+      toUnavailablePreservingCustom.description,
+      EMPTY_STATE_PRESETS.unavailable.description
+    );
+    assert.equal(
+      toUnavailablePreservingCustom.badgeLabel,
+      EMPTY_STATE_PRESETS.unavailable.badgeLabel
+    );
+
+    // Custom ou trigger="load" (documentos existentes) nunca sobrescreve valores
+    const customSelected = resolveEmptyStatePresetProps(
+      { ...customizedProps, preset: "custom" },
+      customizedProps,
+      { preset: true },
+      "replace"
+    );
+    assert.equal(customSelected.title, "Minha lista customizada");
+
+    const legacyLoadedProps = {
+      ...initialEmptyProps,
+      preset: "unavailable" as const,
+      title: "Título antigo salvo em JSON",
+    };
+    const onDocumentLoad = resolveEmptyStatePresetProps(
+      legacyLoadedProps,
+      null,
+      { preset: false },
+      "load"
+    );
+    assert.equal(onDocumentLoad.title, "Título antigo salvo em JSON");
+
+    // Fallback de ícone quando omitido segue o preset ativo
+    const unavailableEmptyHtml = renderToStaticMarkup(
+      createElement(EmptyState, {
+        preset: "unavailable",
+        variant: "centered",
+        title: "",
+      })
+    );
+    assert.match(unavailableEmptyHtml, /data-empty-icon="alert-circle"/);
+    assert.match(unavailableEmptyHtml, /Dados temporariamente indisponíveis/);
+    assert.ok(createElement(ConfirmationDialog, {
+      triggerLabel: "Abrir",
+      variant: "neutral",
+      title: "Título",
+      description: "Descrição",
+      confirmLabel: "Ok",
+      cancelLabel: "Cancelar",
+    }));
+  });
 });

@@ -515,6 +515,22 @@ async function main() {
         },
       },
       {
+        type: "ConfirmationDialog",
+        props: {
+          id: "cd-extensive",
+          variant: "destructive",
+          triggerLabel: "Revisar termos extensos",
+          title: "Confirmar reprocessamento integral da competência fiscal?",
+          description: Array.from(
+            { length: 14 },
+            (_, idx) =>
+              `Parágrafo ${idx + 1}: Esta operação recalcula os lançamentos consolidados, atualiza o histórico de auditoria e requer validação prévia das filas pendentes em todas as filiais ativas antes da aprovação final.`
+          ).join("\n\n"),
+          confirmLabel: "Confirmar reprocessamento",
+          cancelLabel: "Cancelar operação",
+        },
+      },
+      {
         type: "SystemStatus",
         props: {
           id: "ss-long",
@@ -527,6 +543,27 @@ async function main() {
               status: "degraded",
               latencyMs: 740,
               incidentDescription: "TokenTrace: protocolo-degradacao-contínua-0000123456789abcdefghijklmnopqrstuvwxyz",
+            },
+          ],
+        },
+      },
+      {
+        type: "SystemStatus",
+        props: {
+          id: "ss-unknown",
+          title: "Serviços com Estado Desconhecido",
+          variant: "default",
+          services: [
+            {
+              id: "svc-ok",
+              name: "API Principal",
+              status: "operational",
+              latencyMs: 42,
+            },
+            {
+              id: "svc-invalid",
+              name: "Conector Legado",
+              status: "offline",
             },
           ],
         },
@@ -614,13 +651,68 @@ async function main() {
       "Focus must return to trigger on Confirm"
     );
 
-    // Narrow 390x844 long text wrapping
+    // Narrow 390x844 long text wrapping + small viewport 390x500 extensive AlertDialog scroll + SystemStatus unknown check
     await client.setViewport(390, 844, true);
     const soloOverflow = await client.eval(
       `document.documentElement.scrollWidth - document.documentElement.clientWidth`
     );
     assert.ok(soloOverflow <= 0, `Solo 8.4 mobile overflow: ${soloOverflow}`);
-    console.log("✔ Individual 8.4 blocks, prefers-reduced-motion, AlertDialog Escape/Cancel/Confirm focus & mobile wrapping verified");
+
+    const unknownStatusCheck = await client.eval(`(() => {
+      const card = Array.from(document.querySelectorAll('[data-slot="card"]')).find((el) =>
+        el.textContent?.includes('Serviços com Estado Desconhecido')
+      );
+      const overall = card?.querySelector('[data-slot="overall-status-badge"]');
+      const invalidItem = card?.querySelector('[data-service-status="unknown"]');
+      return {
+        overallStatus: overall?.getAttribute('data-overall-status'),
+        overallText: overall?.textContent?.trim(),
+        invalidItemText: invalidItem?.textContent?.trim(),
+        operationalCount: card?.querySelectorAll('[data-service-status="operational"]').length,
+      };
+    })()`);
+    assert.equal(unknownStatusCheck.overallStatus, "unknown");
+    assert.match(unknownStatusCheck.overallText || "", /Estado geral: Desconhecido/);
+    assert.match(unknownStatusCheck.invalidItemText || "", /Conector Legado/);
+    assert.match(unknownStatusCheck.invalidItemText || "", /Desconhecido/);
+    assert.doesNotMatch(unknownStatusCheck.invalidItemText || "", /Operacional/);
+    assert.equal(unknownStatusCheck.operationalCount, 1);
+
+    await client.setViewport(390, 500, true);
+    await client.eval(`(() => {
+      const triggers = document.querySelectorAll('[data-slot="confirmation-trigger"]');
+      const extensive = Array.from(triggers).find((el) => el.textContent?.includes('Revisar termos extensos'));
+      extensive?.focus();
+      extensive?.click();
+    })()`);
+    await client.waitFor(`Boolean(document.querySelector('[role="alertdialog"]'))`, 3000, "Extensive dialog opened on 390x500");
+    const extensiveDialogMetrics = await client.eval(`(() => {
+      const dialog = document.querySelector('[role="alertdialog"]');
+      const body = dialog?.querySelector('[data-slot="confirmation-dialog-body"]');
+      const cancelBtn = dialog?.querySelector('[data-slot="confirmation-cancel"]');
+      const confirmBtn = dialog?.querySelector('[data-slot="confirmation-confirm"]');
+      const dRect = dialog?.getBoundingClientRect();
+      const cRect = cancelBtn?.getBoundingClientRect();
+      const kRect = confirmBtn?.getBoundingClientRect();
+      return {
+        vh: window.innerHeight,
+        dialogHeight: dRect?.height ?? 0,
+        dialogTop: dRect?.top ?? -1,
+        dialogBottom: dRect?.bottom ?? 9999,
+        bodyScrollHeight: body?.scrollHeight ?? 0,
+        bodyClientHeight: body?.clientHeight ?? 0,
+        cancelVisible: Boolean(cRect && cRect.top >= 0 && cRect.bottom <= window.innerHeight),
+        confirmVisible: Boolean(kRect && kRect.top >= 0 && kRect.bottom <= window.innerHeight),
+      };
+    })()`);
+    assert.ok(extensiveDialogMetrics.dialogHeight <= extensiveDialogMetrics.vh, `Dialog exceeds viewport height: ${JSON.stringify(extensiveDialogMetrics)}`);
+    assert.ok(extensiveDialogMetrics.dialogTop >= 0 && extensiveDialogMetrics.dialogBottom <= extensiveDialogMetrics.vh, `Dialog clipped outside viewport: ${JSON.stringify(extensiveDialogMetrics)}`);
+    assert.ok(extensiveDialogMetrics.bodyScrollHeight > extensiveDialogMetrics.bodyClientHeight, `Dialog body must scroll internally: ${JSON.stringify(extensiveDialogMetrics)}`);
+    assert.equal(extensiveDialogMetrics.cancelVisible, true, "Cancel button must stay accessible in small viewport");
+    assert.equal(extensiveDialogMetrics.confirmVisible, true, "Confirm button must stay accessible in small viewport");
+    await client.eval(`document.querySelector('[role="alertdialog"] [data-slot="confirmation-cancel"]').click()`);
+    await client.waitFor(`!document.querySelector('[role="alertdialog"]')`, 3000, "Extensive dialog closed via cancel button");
+    console.log("✔ Individual 8.4 blocks, prefers-reduced-motion, AlertDialog Escape/Cancel/Confirm focus, small-viewport scroll & SystemStatus unknown verified");
 
     // 2. Full 5-block composition across Experimentar, Editar, Apresentar & Exported
     await client.setViewport(1440, 900, false);
@@ -754,6 +846,112 @@ async function main() {
       "Edited property reflected live inside Puck preview"
     );
     console.log("✔ Edit mode category, inline confirmation preview, involuntary-action guard & live edit verified");
+
+    // EmptyState preset switching in Puck editor (changes defaults + preserves custom user fields)
+    const emptyPresetProj = await createProject("em-branco", "EmptyState Preset Switch");
+    const emptyPresetDoc = structuredClone(emptyPresetProj.design);
+    emptyPresetDoc.content = [
+      {
+        type: "EmptyState",
+        props: {
+          id: "es-preset-test",
+          preset: "no-records",
+          variant: "centered",
+          icon: "inbox",
+          badgeLabel: "Sem registros",
+          title: "Nenhum registro cadastrado",
+          description:
+            "Cadastre o primeiro item ou importe uma base existente para iniciar o acompanhamento.",
+          primaryActionLabel: "Novo registro",
+          primaryActionUrl: "",
+          primaryActionTone: "primary",
+          secondaryActionLabel: "Importar base",
+          secondaryActionUrl: "",
+        },
+      },
+    ];
+    await saveProject(emptyPresetProj.id, emptyPresetDoc, "EmptyState Preset Switch");
+    await client.goto(`${BASE_URL}/projects/${emptyPresetProj.id}/edit`);
+    await client.waitFor(
+      `(() => {
+        const f = document.querySelector('#preview-frame');
+        return f?.contentDocument?.body?.innerText.includes('Nenhum registro cadastrado');
+      })()`,
+      15000,
+      "EmptyState preset test project loaded in Puck"
+    );
+    await client.eval(`(() => {
+      const f = document.querySelector('#preview-frame');
+      const target = [...f.contentDocument.querySelectorAll('[data-puck-component]')].find(el => el.dataset.puckComponent?.includes('es-preset-test'));
+      target?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    })()`);
+    await client.waitFor(
+      `Array.from(document.querySelectorAll('select')).some(s => (s.title === 'Cenário de exemplo' || Array.from(s.options).some(o => o.value.includes('no-results'))) && s.offsetParent !== null)`,
+      5000,
+      "EmptyState preset select opened in Puck"
+    );
+    const switchPreset = async (nextValue) => {
+      await client.eval(`(() => {
+        const select = Array.from(document.querySelectorAll('select')).find(s => (s.title === 'Cenário de exemplo' || Array.from(s.options).some(o => o.value.includes('no-results'))) && s.offsetParent !== null);
+        select.focus();
+        const option = Array.from(select.options).find(o => o.value === ${JSON.stringify(JSON.stringify({ value: "__NEXT__" }))}.replace('__NEXT__', '${nextValue}'))
+          || Array.from(select.options).find(o => o.value === '${nextValue}');
+        select._valueTracker?.setValue('');
+        const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+        setter.call(select, option.value);
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      })()`);
+    };
+
+    await switchPreset("no-results");
+    await client.waitFor(
+      `(() => {
+        const d = document.querySelector('#preview-frame').contentDocument;
+        return d.body.innerText.includes('Nenhum resultado encontrado')
+          && d.querySelector('[data-empty-icon]')?.getAttribute('data-empty-icon') === 'search';
+      })()`,
+      5000,
+      "EmptyState switched visually to no-results preset"
+    );
+
+    await switchPreset("unavailable");
+    await client.waitFor(
+      `(() => {
+        const d = document.querySelector('#preview-frame').contentDocument;
+        return d.body.innerText.includes('Dados temporariamente indisponíveis')
+          && d.querySelector('[data-empty-icon]')?.getAttribute('data-empty-icon') === 'alert-circle';
+      })()`,
+      5000,
+      "EmptyState switched visually to unavailable preset"
+    );
+
+    // Customize title manually, then switch preset back to no-records: custom title must survive while non-custom fields update
+    await client.eval(`(() => {
+      const input = Array.from(document.querySelectorAll('input')).find(el => el.value === 'Dados temporariamente indisponíveis' && el.offsetParent !== null);
+      input.focus();
+      input._valueTracker?.setValue('');
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      setter.call(input, 'Sem pedidos pendentes');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+    await client.waitFor(
+      `document.querySelector('#preview-frame').contentDocument.body.innerText.includes('Sem pedidos pendentes')`,
+      5000,
+      "Custom EmptyState title reflected in Puck"
+    );
+    await switchPreset("no-records");
+    await client.waitFor(
+      `(() => {
+        const d = document.querySelector('#preview-frame').contentDocument;
+        return d.body.innerText.includes('Sem pedidos pendentes')
+          && d.querySelector('[data-empty-icon]')?.getAttribute('data-empty-icon') === 'inbox'
+          && d.body.innerText.includes('Cadastre o primeiro item');
+      })()`,
+      5000,
+      "EmptyState preserved customized title while updating non-customized preset fields"
+    );
+    console.log("✔ EmptyState preset switching & custom-value preservation verified in Puck editor");
 
     // Apresentar (1440x900) & Mobile (390x844)
     await client.goto(`${BASE_URL}/projects/${comp.id}`);
