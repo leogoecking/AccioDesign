@@ -51,6 +51,7 @@ import sharedFormSource from "../puck/components/form.tsx?raw";
 import sharedIconSource from "../puck/components/icon.tsx?raw";
 import sharedRootLayoutSource from "../puck/components/root/root-layout.tsx?raw";
 import sharedVisualSlotSource from "../puck/components/visual-slot.ts?raw";
+import sharedVisualVariantsSource from "../puck/components/visual-variants.ts?raw";
 import uiAnimatedCheckboxSource from "../components/ui/animated-checkbox.tsx?raw";
 import uiAlertSource from "../components/ui/alert.tsx?raw";
 import uiAlertDialogSource from "../components/ui/alert-dialog.tsx?raw";
@@ -138,6 +139,7 @@ export const frontendSources: Readonly<Record<string, string>> = {
   "puck/components/icon.tsx": sharedIconSource,
   "puck/components/root/root-layout.tsx": sharedRootLayoutSource,
   "puck/components/visual-slot.ts": sharedVisualSlotSource,
+  "puck/components/visual-variants.ts": sharedVisualVariantsSource,
   "components/ui/alert.tsx": uiAlertSource,
   "components/ui/alert-dialog.tsx": uiAlertDialogSource,
   "components/ui/animated-checkbox.tsx": uiAnimatedCheckboxSource,

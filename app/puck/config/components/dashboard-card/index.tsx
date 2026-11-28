@@ -1,5 +1,5 @@
 import type { ComponentConfig, Slot } from "@puckeditor/core";
-import { badge, button, icon } from "~/puck/config/fields";
+import { badge, button, createVisualVariantField, icon } from "~/puck/config/fields";
 import { DashboardCard, type DashboardCardViewProps } from "./dashboard-card";
 
 export type DashboardCardProps = Omit<DashboardCardViewProps, "content"> & { content?: Slot };
@@ -7,6 +7,7 @@ export type DashboardCardProps = Omit<DashboardCardViewProps, "content"> & { con
 export const conf: ComponentConfig<DashboardCardProps> = {
   label: "Card Administrativo",
   fields: {
+    visualVariant: createVisualVariantField("DashboardCard"),
     title: {
       type: "text",
       label: "Título",
@@ -42,6 +43,7 @@ export const conf: ComponentConfig<DashboardCardProps> = {
     },
   },
   defaultProps: {
+    visualVariant: "original",
     title: "Resumo de Operações",
     description: "Status consolidado das filas e integrações ativas.",
     icon: "layers",
