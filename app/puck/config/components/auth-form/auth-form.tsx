@@ -70,6 +70,7 @@ export interface AuthFormViewProps {
   emptyMessage?: string;
   padding?: CompoundContainerProps["padding"];
   onModeChange?: (mode: AuthFormMode) => void;
+  onRememberMeChange?: (checked: boolean) => void;
   onSubmit?: (payload: AuthFormSubmitPayload) => void;
   onSecondaryAction?: (mode: AuthFormMode) => void;
 }
@@ -96,6 +97,73 @@ function isFieldVisibleInMode(
   return scope === mode;
 }
 
+export function isValidEmailAddress(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed || /\s/.test(trimmed) || trimmed.includes("..") || trimmed.endsWith(".")) {
+    return false;
+  }
+  const parts = trimmed.split("@");
+  if (parts.length !== 2) return false;
+  const [localPart, domainPart] = parts;
+  if (!localPart || !domainPart || domainPart.startsWith(".")) {
+    return false;
+  }
+  const domainLabels = domainPart.split(".");
+  if (domainLabels.length < 2 || domainLabels.some((label) => !label)) {
+    return false;
+  }
+  const tld = domainLabels.at(-1) ?? "";
+  return tld.length >= 2;
+}
+
+export interface AuthFormValidationResult {
+  errors: Record<string, string>;
+  values: Record<string, string>;
+  firstInvalidName: string | null;
+}
+
+export function validateAuthFormSubmission(
+  visibleFields: AuthFormField[],
+  fieldValues: Record<string, string>,
+  formDisabled = false
+): AuthFormValidationResult {
+  const errors: Record<string, string> = {};
+  const values: Record<string, string> = {};
+  let firstInvalidName: string | null = null;
+
+  for (const field of visibleFields) {
+    if (formDisabled || Boolean(field.disabled)) {
+      continue;
+    }
+
+    const value = fieldValues[field.name] ?? "";
+    values[field.name] = value;
+
+    const trimmed = value.trim();
+    if (field.required && trimmed.length === 0) {
+      errors[field.name] = `Informe o campo ${field.label.toLowerCase()}.`;
+      if (!firstInvalidName) {
+        firstInvalidName = field.name;
+      }
+      continue;
+    }
+
+    if (
+      field.type === "email" &&
+      trimmed.length > 0 &&
+      !isValidEmailAddress(trimmed)
+    ) {
+      errors[field.name] =
+        `Informe um endereço de e-mail válido em ${field.label.toLowerCase()}.`;
+      if (!firstInvalidName) {
+        firstInvalidName = field.name;
+      }
+    }
+  }
+
+  return { errors, values, firstInvalidName };
+}
+
 export const AuthForm = ({
   mode = "login",
   allowModeSwitch = true,
@@ -118,6 +186,7 @@ export const AuthForm = ({
   emptyMessage = "Nenhum campo configurado para esta modalidade.",
   padding,
   onModeChange,
+  onRememberMeChange,
   onSubmit,
   onSecondaryAction,
 }: AuthFormViewProps) => {
@@ -171,22 +240,13 @@ export const AuthForm = ({
       return;
     }
 
-    const nextErrors: Record<string, string> = {};
-    const submittedValues: Record<string, string> = {};
-    let firstInvalidName: string | null = null;
+    const { errors, values, firstInvalidName } = validateAuthFormSubmission(
+      visibleFields,
+      fieldValues,
+      disabled
+    );
 
-    for (const field of visibleFields) {
-      const value = fieldValues[field.name] ?? "";
-      submittedValues[field.name] = value;
-      if (field.required && !field.disabled && value.trim().length === 0) {
-        nextErrors[field.name] = `Informe o campo ${field.label.toLowerCase()}.`;
-        if (!firstInvalidName) {
-          firstInvalidName = field.name;
-        }
-      }
-    }
-
-    setFieldErrors(nextErrors);
+    setFieldErrors(errors);
 
     if (firstInvalidName) {
       setDemoFeedback(null);
@@ -198,7 +258,7 @@ export const AuthForm = ({
       setDemoFeedback(null);
       onSubmit({
         mode: activeMode,
-        values: submittedValues,
+        values,
         rememberMe: resolvedRememberMe,
       });
       return;
@@ -392,9 +452,11 @@ export const AuthForm = ({
                       checked={resolvedRememberMe}
                       disabled={disabled}
                       onCheckedChange={(checked) => {
+                        if (isEditorMode || disabled) return;
                         if (rememberMe === undefined) {
                           setInternalRememberMe(checked);
                         }
+                        onRememberMeChange?.(checked);
                       }}
                     />
                   ) : null}

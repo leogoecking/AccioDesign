@@ -1276,7 +1276,7 @@ describe("Fase 8.3 — Formulários e interação", () => {
     );
     assert.match(uploadSuccessHtml, /data-slot="upload-status-success"/);
 
-    // StepperForm: todos os painéis montados para preservar dados + aria-current
+    // StepperForm: semântica region sem role="tabpanel", painéis associados e montados para preservar dados + aria-current
     const stepperHtml = renderToStaticMarkup(
       createElement(StepperForm, {
         title: "Fluxo",
@@ -1286,9 +1286,92 @@ describe("Fase 8.3 — Formulários e interação", () => {
         ],
       })
     );
+    assert.doesNotMatch(stepperHtml, /role="tabpanel"/);
+    assert.match(stepperHtml, /<section[^>]*role="region"/);
+    const stepTriggerMatch = stepperHtml.match(
+      /<button[^>]*id="([^"]+)"[^>]*data-slot="stepper-step-trigger"[^>]*aria-controls="([^"]+)"/
+    );
+    assert.ok(stepTriggerMatch);
+    assert.match(
+      stepperHtml,
+      new RegExp(`<section[^>]*role="region"[^>]*id="${stepTriggerMatch[2]}"[^>]*aria-labelledby="${stepTriggerMatch[1]}"`)
+    );
     assert.match(stepperHtml, /aria-current="step"/);
     assert.match(stepperHtml, /Conteúdo 1/);
     assert.match(stepperHtml, /Conteúdo 2/);
     assert.match(stepperHtml, /hidden=""/);
+  });
+
+  it("valida formato de e-mail (obrigatório e opcional), exclui desabilitados e suporta rememberMe controlado no AuthForm", async () => {
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const {
+      AuthForm,
+      isValidEmailAddress,
+      validateAuthFormSubmission,
+    } = await import("../app/puck/config/components/auth-form/auth-form");
+
+    assert.equal(isValidEmailAddress("beatriz@empresa.com.br"), true);
+    assert.equal(isValidEmailAddress("email-invalido"), false);
+    assert.equal(isValidEmailAddress("a@b"), false);
+    assert.equal(isValidEmailAddress("a@.com"), false);
+    assert.equal(isValidEmailAddress("a@empresa..com"), false);
+
+    const fields = [
+      { label: "E-mail corporativo", name: "email", type: "email" as const, required: true },
+      { label: "E-mail de recuperação", name: "backupEmail", type: "email" as const, required: false },
+      { label: "Senha", name: "password", type: "password" as const, required: true },
+      { label: "Código do tenant", name: "tenantCode", type: "text" as const, required: true, disabled: true },
+    ];
+
+    // E-mail obrigatório inválido
+    const invalidRequired = validateAuthFormSubmission(fields, {
+      email: "sem-arroba",
+      backupEmail: "",
+      password: "123",
+      tenantCode: "T-01",
+    });
+    assert.equal(invalidRequired.firstInvalidName, "email");
+    assert.match(invalidRequired.errors.email ?? "", /e-mail válido/);
+    assert.equal("tenantCode" in invalidRequired.values, false);
+
+    // E-mail opcional preenchido incorretamente
+    const invalidOptional = validateAuthFormSubmission(fields, {
+      email: "ana@empresa.com.br",
+      backupEmail: "opcional@",
+      password: "123",
+      tenantCode: "T-01",
+    });
+    assert.equal(invalidOptional.firstInvalidName, "backupEmail");
+    assert.match(invalidOptional.errors.backupEmail ?? "", /e-mail válido/);
+    assert.equal(invalidOptional.errors.tenantCode, undefined);
+    assert.equal("tenantCode" in invalidOptional.values, false);
+
+    // E-mail opcional vazio + válido + exclusão de campo desabilitado do payload
+    const validResult = validateAuthFormSubmission(fields, {
+      email: "ana@empresa.com.br",
+      backupEmail: "",
+      password: "123",
+      tenantCode: "T-01",
+    });
+    assert.equal(validResult.firstInvalidName, null);
+    assert.deepEqual(validResult.errors, {});
+    assert.deepEqual(validResult.values, {
+      email: "ana@empresa.com.br",
+      backupEmail: "",
+      password: "123",
+    });
+    assert.equal("tenantCode" in validResult.values, false);
+
+    const controlledRememberHtml = renderToStaticMarkup(
+      createElement(AuthForm, {
+        title: "Login Controlado",
+        mode: "login",
+        fields,
+        rememberMe: true,
+        onRememberMeChange: () => {},
+      })
+    );
+    assert.match(controlledRememberHtml, /role="checkbox"[^>]*aria-checked="true"/);
   });
 });

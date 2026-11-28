@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ListOrdered } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "~/components/ui/badge";
@@ -76,6 +76,7 @@ export const StepperForm = ({
   const overlayRef = useEditorOverlayRef();
   const baseId = useId();
   const safeSteps = Array.isArray(steps) ? steps : [];
+  const stepButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const [internalStep, setInternalStep] = useState<number>(() =>
     clampStepIndex(defaultStep, safeSteps.length)
@@ -111,6 +112,38 @@ export const StepperForm = ({
       onPreviousStep?.(currentStep, target);
     }
     onStepChange?.(target, safeSteps[target]);
+  };
+
+  const handleStepKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    index: number
+  ) => {
+    const enabledIndices = safeSteps
+      .map((_step, idx) =>
+        isEditorMode || allowStepClick || idx <= currentStep ? idx : -1
+      )
+      .filter((idx) => idx >= 0);
+
+    if (enabledIndices.length <= 1) return;
+    const pos = enabledIndices.indexOf(index);
+    if (pos < 0) return;
+
+    let targetIndex: number | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      targetIndex = enabledIndices[(pos + 1) % enabledIndices.length];
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      targetIndex =
+        enabledIndices[(pos - 1 + enabledIndices.length) % enabledIndices.length];
+    } else if (event.key === "Home") {
+      targetIndex = enabledIndices[0];
+    } else if (event.key === "End") {
+      targetIndex = enabledIndices[enabledIndices.length - 1];
+    }
+
+    if (targetIndex !== null) {
+      event.preventDefault();
+      stepButtonRefs.current[targetIndex]?.focus();
+    }
   };
 
   const handleComplete = () => {
@@ -202,7 +235,10 @@ export const StepperForm = ({
                         return (
                           <li key={stepKey} className="min-w-0">
                             <button
-                              ref={overlayRef}
+                              ref={(element) => {
+                                stepButtonRefs.current[index] = element;
+                                return overlayRef?.(element);
+                              }}
                               type="button"
                               id={`${baseId}-step-${stepKey}`}
                               data-slot="stepper-step-trigger"
@@ -210,6 +246,7 @@ export const StepperForm = ({
                               aria-controls={`${baseId}-panel-${stepKey}`}
                               aria-current={isActive ? "step" : undefined}
                               disabled={!canClick}
+                              onKeyDown={(event) => handleStepKeyDown(event, index)}
                               onClick={() =>
                                 goToStep(
                                   index,
@@ -267,9 +304,9 @@ export const StepperForm = ({
                     const Content = step.content;
 
                     return (
-                      <div
+                      <section
                         key={stepKey}
-                        role="tabpanel"
+                        role="region"
                         id={`${baseId}-panel-${stepKey}`}
                         aria-labelledby={`${baseId}-step-${stepKey}`}
                         data-slot="stepper-panel"
@@ -290,7 +327,7 @@ export const StepperForm = ({
                             </p>
                           </div>
                         )}
-                      </div>
+                      </section>
                     );
                   })}
                 </div>

@@ -623,11 +623,26 @@ async function main() {
               appliesTo: "all",
             },
             {
+              label: "E-mail secundário",
+              name: "backupEmail",
+              type: "email",
+              required: false,
+              appliesTo: "login",
+            },
+            {
               label: "Senha",
               name: "password",
               type: "password",
               required: true,
               appliesTo: "auth",
+            },
+            {
+              label: "Código da unidade",
+              name: "tenantCode",
+              type: "text",
+              required: true,
+              disabled: true,
+              appliesTo: "all",
             },
           ],
           showRememberMe: true,
@@ -801,21 +816,58 @@ async function main() {
       "Solo blocks rendered"
     );
 
-    // AuthForm: validation error -> focus first invalid -> toggle password -> Space on AnimatedCheckbox -> submit -> switch mode preserving input
+    // AuthForm: required error -> invalid required email -> invalid optional email -> toggle password -> Space on AnimatedCheckbox -> submit -> switch mode preserving input
     await client.eval(`document.querySelector('[data-auth-mode] button[type="submit"]').click()`);
     await client.waitFor(
       `document.activeElement?.getAttribute('name') === 'email' && document.body.innerText.includes('Informe o campo')`,
       3000,
       "AuthForm required validation focused email"
     );
+
+    // Invalid required email triggers format error & focuses email
     await client.eval(`(() => {
-      const pw = document.querySelector('[data-auth-mode] input[name="password"]');
       const email = document.querySelector('[data-auth-mode] input[name="email"]');
+      const pw = document.querySelector('[data-auth-mode] input[name="password"]');
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-      setter.call(email, 'ana@empresa.com.br');
+      setter.call(email, 'email-invalido');
       email.dispatchEvent(new Event('input', { bubbles: true }));
       setter.call(pw, 'Segredo123');
       pw.dispatchEvent(new Event('input', { bubbles: true }));
+      document.querySelector('[data-auth-mode] button[type="submit"]').click();
+    })()`);
+    await client.waitFor(
+      `document.activeElement?.getAttribute('name') === 'email'
+        && document.querySelector('[data-auth-mode] input[name="email"]').getAttribute('aria-invalid') === 'true'
+        && document.body.innerText.includes('endereço de e-mail válido')`,
+      3000,
+      "AuthForm invalid email format focused email"
+    );
+
+    // Valid required email + invalid optional backupEmail triggers format error & focuses backupEmail
+    await client.eval(`(() => {
+      const email = document.querySelector('[data-auth-mode] input[name="email"]');
+      const backup = document.querySelector('[data-auth-mode] input[name="backupEmail"]');
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      setter.call(email, 'ana@empresa.com.br');
+      email.dispatchEvent(new Event('input', { bubbles: true }));
+      setter.call(backup, 'opcional@');
+      backup.dispatchEvent(new Event('input', { bubbles: true }));
+      document.querySelector('[data-auth-mode] button[type="submit"]').click();
+    })()`);
+    await client.waitFor(
+      `document.activeElement?.getAttribute('name') === 'backupEmail'
+        && document.querySelector('[data-auth-mode] input[name="backupEmail"]').getAttribute('aria-invalid') === 'true'
+        && document.body.innerText.includes('endereço de e-mail válido')`,
+      3000,
+      "AuthForm invalid optional email focused backupEmail"
+    );
+
+    // Clear optional backupEmail, verify password toggle & submit works
+    await client.eval(`(() => {
+      const backup = document.querySelector('[data-auth-mode] input[name="backupEmail"]');
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      setter.call(backup, '');
+      backup.dispatchEvent(new Event('input', { bubbles: true }));
       document.querySelector('[data-slot="password-toggle"]').click();
     })()`);
     assert.equal(
@@ -890,19 +942,52 @@ async function main() {
       "Focus moved cleanly to select button after removing last file"
     );
 
-    // StepperForm preserves values across steps
+    // StepperForm ARIA region semantics (no tabpanel), keyboard navigation & value preservation across steps
+    const stepperSemantics = await client.eval(`(() => {
+      const triggers = Array.from(document.querySelectorAll('[data-slot="stepper-step-trigger"]'));
+      const panels = Array.from(document.querySelectorAll('[data-slot="stepper-panel"]'));
+      return {
+        tabpanelCount: document.querySelectorAll('[role="tabpanel"]').length,
+        triggerCount: triggers.length,
+        panelCount: panels.length,
+        allPanelsSemanticRegion: panels.every((panel, idx) => {
+          const trigger = triggers[idx];
+          return panel.tagName === 'SECTION'
+            && panel.getAttribute('role') === 'region'
+            && Boolean(trigger?.id)
+            && panel.getAttribute('aria-labelledby') === trigger.id
+            && trigger.getAttribute('aria-controls') === panel.id;
+        }),
+      };
+    })()`);
+    assert.deepEqual(stepperSemantics, {
+      tabpanelCount: 0,
+      triggerCount: 3,
+      panelCount: 3,
+      allPanelsSemanticRegion: true,
+    });
+
     await client.eval(`(() => {
       const input = document.querySelector('[data-slot="stepper-panel"][data-step-index="0"] input[name="responsavel"]');
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
       setter.call(input, 'Ana Clara');
       input.dispatchEvent(new Event('input', { bubbles: true }));
     })()`);
-    await client.eval(`document.querySelector('[data-slot="stepper-next"]').click()`);
+
+    // Keyboard navigation between step triggers: focus step 1 trigger -> ArrowRight -> Enter moves to step 2
+    await client.eval(`document.querySelector('[data-slot="stepper-step-trigger"][data-step-index="0"]').focus()`);
+    await client.pressKey("ArrowRight", "ArrowRight", 39);
+    assert.equal(
+      await client.eval(`document.activeElement?.getAttribute('data-step-index')`),
+      "1",
+      "ArrowRight must move focus to second step trigger"
+    );
+    await client.pressKey("Enter", "Enter", 13, "\r");
     await client.waitFor(
       `document.querySelector('[data-slot="stepper-step-trigger"][data-step-index="1"]').getAttribute('aria-current') === 'step'
         && document.body.innerText.includes('Nenhum atalho aqui.')`,
       3000,
-      "Stepper moved to step 2"
+      "Stepper moved to step 2 via keyboard"
     );
     await client.eval(`document.querySelector('[data-slot="stepper-next"]').click()`);
     await client.waitFor(
@@ -1188,13 +1273,15 @@ async function main() {
     // 4. Focus/value stability & controlled state in exported SettingsPanel & AuthForm harness
     const harnessMain = `import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { AuthForm, type AuthFormField } from "~/puck/config/components/auth-form/auth-form";
+import { AuthForm, type AuthFormField, type AuthFormSubmitPayload } from "~/puck/config/components/auth-form/auth-form";
 import { SettingsPanel, type SettingsOptionValue, type SettingsSection } from "~/puck/config/components/settings-panel/settings-panel";
 import "./theme.css";
 
 const baseFields: AuthFormField[] = [
   { label: "E-mail", name: "email", type: "email", required: true, appliesTo: "all" },
+  { label: "E-mail opcional", name: "backupEmail", type: "email", required: false, appliesTo: "login" },
   { label: "Senha", name: "password", type: "password", required: true, appliesTo: "all" },
+  { label: "Tenant bloqueado", name: "tenantCode", type: "text", required: true, disabled: true, appliesTo: "all" },
 ];
 
 const baseSections: SettingsSection[] = [
@@ -1215,11 +1302,18 @@ declare global {
       externalUpdateSelect: () => void;
       toggleControlledSwitch: () => void;
     };
+    __authEvents?: {
+      rememberChanges: boolean[];
+      submits: AuthFormSubmitPayload[];
+    };
   }
 }
 
+window.__authEvents = { rememberChanges: [], submits: [] };
+
 function Harness() {
   const [fields, setFields] = useState(() => structuredClone(baseFields));
+  const [rememberMe, setRememberMe] = useState(true);
   const [sections, setSections] = useState(() => structuredClone(baseSections));
   const [controlledValues, setControlledValues] = useState<Record<string, SettingsOptionValue> | undefined>(undefined);
 
@@ -1247,7 +1341,19 @@ function Harness() {
 
   return (
     <div data-accio-theme="" data-theme-mode="light" data-theme-preset="default" className="min-h-screen space-y-6 bg-background p-6 text-foreground">
-      <AuthForm title="Harness Auth" mode="login" fields={fields} />
+      <AuthForm
+        title="Harness Auth"
+        mode="login"
+        fields={fields}
+        rememberMe={rememberMe}
+        onRememberMeChange={(checked) => {
+          window.__authEvents?.rememberChanges.push(checked);
+          setRememberMe(checked);
+        }}
+        onSubmit={(payload) => {
+          window.__authEvents?.submits.push(payload);
+        }}
+      />
       <SettingsPanel title="Harness Settings" sections={sections} values={controlledValues} />
     </div>
   );
@@ -1336,7 +1442,60 @@ createRoot(document.getElementById("root")!).render(<Harness />);
         await client.eval(`document.querySelector('[data-setting-item="sw1"] [role="switch"]').getAttribute('aria-checked')`),
         "false"
       );
-      console.log("✔ Focus, typed values & controlled/equivalent prop stability verified in exported frontend");
+
+      // Controlled AuthForm rememberMe + onRememberMeChange via keyboard Space & payload excludes disabled field
+      assert.equal(
+        await client.eval(`document.querySelector('[data-auth-mode] [data-slot="animated-checkbox"] [role="checkbox"]').getAttribute('aria-checked')`),
+        "true"
+      );
+      await client.eval(`document.querySelector('[data-auth-mode] [data-slot="animated-checkbox"] [role="checkbox"]').focus()`);
+      await client.pressKey(" ", "Space", 32, " ");
+      await client.waitFor(
+        `document.querySelector('[data-auth-mode] [data-slot="animated-checkbox"] [role="checkbox"]').getAttribute('aria-checked') === 'false'`,
+        3000,
+        "Controlled rememberMe unchecked via Space"
+      );
+      await client.pressKey(" ", "Space", 32, " ");
+      await client.waitFor(
+        `document.querySelector('[data-auth-mode] [data-slot="animated-checkbox"] [role="checkbox"]').getAttribute('aria-checked') === 'true'`,
+        3000,
+        "Controlled rememberMe rechecked via Space"
+      );
+
+      // Invalid optional backupEmail blocks onSubmit
+      await client.eval(`(() => {
+        const pw = document.querySelector('[data-auth-mode] input[name="password"]');
+        const backup = document.querySelector('[data-auth-mode] input[name="backupEmail"]');
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+        setter.call(pw, 'SenhaForte1');
+        pw.dispatchEvent(new Event('input', { bubbles: true }));
+        setter.call(backup, 'invalido@');
+        backup.dispatchEvent(new Event('input', { bubbles: true }));
+        document.querySelector('[data-auth-mode] button[type="submit"]').click();
+      })()`);
+      await wait(80);
+      assert.equal(await client.eval(`document.activeElement?.getAttribute('name')`), "backupEmail");
+      assert.equal(await client.eval(`window.__authEvents.submits.length`), 0);
+
+      // Clearing optional email submits cleanly & excludes disabled tenantCode from payload
+      await client.eval(`(() => {
+        const backup = document.querySelector('[data-auth-mode] input[name="backupEmail"]');
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+        setter.call(backup, '');
+        backup.dispatchEvent(new Event('input', { bubbles: true }));
+        document.querySelector('[data-auth-mode] button[type="submit"]').click();
+      })()`);
+      await client.waitFor(`window.__authEvents.submits.length === 1`, 3000, "Controlled AuthForm submitted");
+      const authEvents = await client.eval(`window.__authEvents`);
+      assert.deepEqual(authEvents.rememberChanges, [false, true]);
+      assert.equal(authEvents.submits[0].rememberMe, true);
+      assert.equal("tenantCode" in authEvents.submits[0].values, false);
+      assert.deepEqual(authEvents.submits[0].values, {
+        email: "estavel@empresa.com.br",
+        backupEmail: "",
+        password: "SenhaForte1",
+      });
+      console.log("✔ Focus, typed values, controlled rememberMe & disabled-field exclusion verified in exported frontend");
     } finally {
       harnessServer.kill("SIGTERM");
     }
