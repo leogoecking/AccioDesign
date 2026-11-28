@@ -53,6 +53,21 @@ import FormBlock, {
 import FilterBar, {
   type FilterBarProps,
 } from "~/puck/config/components/filter-bar";
+import AuthForm, {
+  type AuthFormProps,
+} from "~/puck/config/components/auth-form";
+import SettingsPanel, {
+  type SettingsPanelProps,
+} from "~/puck/config/components/settings-panel";
+import FileUpload, {
+  type FileUploadProps,
+} from "~/puck/config/components/file-upload";
+import StepperForm, {
+  type StepperFormProps,
+} from "~/puck/config/components/stepper-form";
+import QuickActions, {
+  type QuickActionsProps,
+} from "~/puck/config/components/quick-actions";
 
 import AreaChart, {
   type AreaChartProps,
@@ -113,6 +128,11 @@ export type Props = {
   KeyValueTable: KeyValueTableProps;
   FormBlock: FormBlockProps;
   FilterBar: FilterBarProps;
+  AuthForm: AuthFormProps;
+  SettingsPanel: SettingsPanelProps;
+  FileUpload: FileUploadProps;
+  StepperForm: StepperFormProps;
+  QuickActions: QuickActionsProps;
   AreaChart: AreaChartProps;
   BarChart: BarChartProps;
   LineChart: LineChartProps;
@@ -162,9 +182,17 @@ export const config: Config = {
       components: ["DataTable", "KeyValueTable"],
     },
     formularios: {
-      title: "Formulários",
+      title: "Formulários e interação",
       defaultExpanded: true,
-      components: ["FormBlock", "FilterBar"],
+      components: [
+        "FormBlock",
+        "FilterBar",
+        "AuthForm",
+        "SettingsPanel",
+        "FileUpload",
+        "StepperForm",
+        "QuickActions",
+      ],
     },
     graficos: {
       title: "Gráficos e análise",
@@ -210,6 +238,11 @@ export const config: Config = {
     KeyValueTable,
     FormBlock,
     FilterBar,
+    AuthForm,
+    SettingsPanel,
+    FileUpload,
+    StepperForm,
+    QuickActions,
     AreaChart,
     BarChart,
     LineChart,

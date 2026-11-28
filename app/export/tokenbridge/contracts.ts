@@ -36,6 +36,7 @@ const COMPONENT_PATHS: Record<string, string> = {
   DataTable: "data-table", KeyValueTable: "key-value-table", FormBlock: "form-block", FilterBar: "filter-bar",
   AreaChart: "area-chart", BarChart: "bar-chart", LineChart: "line-chart", DonutChart: "donut-chart", SparklineCard: "sparkline-card",
   ActivityTimeline: "activity-timeline", RecordList: "record-list", ProgressCard: "progress-card", AgendaCard: "agenda-card", NotificationList: "notification-list",
+  AuthForm: "auth-form", SettingsPanel: "settings-panel", FileUpload: "file-upload", StepperForm: "stepper-form", QuickActions: "quick-actions",
 };
 
 const COMPONENT_DEPENDENCIES: Record<string, string[]> = {
@@ -77,6 +78,20 @@ const COMPONENT_DEPENDENCIES: Record<string, string[]> = {
     "app/puck/components/error-boundary",
     "react",
     "recharts"
+  ],
+  "auth-form": [
+    "app/components/ui/animated-checkbox",
+    "app/components/ui/badge",
+    "app/components/ui/button",
+    "app/components/ui/card",
+    "app/components/ui/label-input",
+    "app/components/ui/rich-button",
+    "app/puck/components/container",
+    "app/puck/components/error-boundary",
+    "app/puck/context/is-editor-mode-context",
+    "cn",
+    "lucide-react",
+    "react"
   ],
   "bar-chart": [
     "app/components/ui/badge",
@@ -149,6 +164,17 @@ const COMPONENT_DEPENDENCIES: Record<string, string[]> = {
     "app/puck/components/error-boundary",
     "react",
     "recharts"
+  ],
+  "file-upload": [
+    "app/components/ui/badge",
+    "app/components/ui/button",
+    "app/components/ui/card",
+    "app/puck/components/container",
+    "app/puck/components/error-boundary",
+    "app/puck/context/is-editor-mode-context",
+    "cn",
+    "lucide-react",
+    "react"
   ],
   "filter-bar": [
     "@puckeditor/core",
@@ -246,6 +272,20 @@ const COMPONENT_DEPENDENCIES: Record<string, string[]> = {
     "app/puck/components/error-boundary",
     "cn"
   ],
+  "quick-actions": [
+    "app/components/ui/badge",
+    "app/components/ui/button",
+    "app/components/ui/card",
+    "app/components/ui/rich-button",
+    "app/puck/components/button",
+    "app/puck/components/container",
+    "app/puck/components/error-boundary",
+    "app/puck/components/icon",
+    "app/puck/context/is-editor-mode-context",
+    "cn",
+    "lucide-react",
+    "react"
+  ],
   "record-list": [
     "app/components/ui/badge",
     "app/components/ui/card",
@@ -259,6 +299,20 @@ const COMPONENT_DEPENDENCIES: Record<string, string[]> = {
     "app/puck/components/icon",
     "app/puck/context/is-editor-mode-context",
     "cn",
+    "react"
+  ],
+  "settings-panel": [
+    "app/components/ui/animated-checkbox",
+    "app/components/ui/badge",
+    "app/components/ui/card",
+    "app/components/ui/rich-button",
+    "app/components/ui/separator",
+    "app/components/ui/switch",
+    "app/puck/components/container",
+    "app/puck/components/error-boundary",
+    "app/puck/context/is-editor-mode-context",
+    "cn",
+    "lucide-react",
     "react"
   ],
   "sparkline-card": [
@@ -289,6 +343,19 @@ const COMPONENT_DEPENDENCIES: Record<string, string[]> = {
     "app/puck/components/badge",
     "app/puck/components/container",
     "app/puck/components/icon"
+  ],
+  "stepper-form": [
+    "app/components/ui/badge",
+    "app/components/ui/button",
+    "app/components/ui/card",
+    "app/components/ui/rich-button",
+    "app/puck/components/container",
+    "app/puck/components/error-boundary",
+    "app/puck/components/visual-slot",
+    "app/puck/context/is-editor-mode-context",
+    "cn",
+    "lucide-react",
+    "react"
   ],
   "tabs-section": [
     "@puckeditor/core",

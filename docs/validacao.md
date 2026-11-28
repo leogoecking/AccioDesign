@@ -55,7 +55,7 @@ node tests/responsive-layout.browser.mjs <diretório-impresso>
 bash tests/responsive-width-controls.browser.sh
 ```
 
-A matriz inclui os três templates, a estrutura em branco, uma composição com os 30 blocos e dois documentos com shell curto em modo Fluido e legado. Cada cenário usa uma combinação de largura, navegação, densidade e tema em Experimentar, Editar, Apresentar e no frontend exportado. O script redimensiona a janela, mede largura, altura e overflow, e verifica a identidade do nó de layout. A regressão do shell longo rola até o último formulário. O relatório `responsividade.json` fica ao lado dos sete pacotes extraídos, dentro de `TMPDIR` ou do diretório temporário do sistema. O último comando verifica a persistência da largura ao alternar entre os modos.
+A matriz inclui os três templates, a estrutura em branco, uma composição com os 35 blocos e dois documentos com shell curto em modo Fluido e legado. Cada cenário usa uma combinação de largura, navegação, densidade e tema em Experimentar, Editar, Apresentar e no frontend exportado. O script redimensiona a janela, mede largura, altura e overflow, e verifica a identidade do nó de layout. A regressão do shell longo rola até o último formulário. O relatório `responsividade.json` fica ao lado dos sete pacotes extraídos, dentro de `TMPDIR` ou do diretório temporário do sistema. O último comando verifica a persistência da largura ao alternar entre os modos.
 
 Na validação da responsividade global, as 168 verificações passaram em 390×844, 768×1024, 1366×768, 1920×1080, 2560×1440 e 3440×1440. O shell curto ocupou a altura disponível em modo Fluido, o longo permitiu rolar até o formulário e a página permaneceu sem overflow horizontal. A grade passou de uma para quatro colunas e a tabela rolou na própria região. Dos 21 pares comparados, 15 coincidiram, com diferença normalizada máxima de 0,016%.
 
@@ -99,3 +99,15 @@ node tests/information-blocks.browser.mjs
 - A suíte unitária cobre o catálogo com 30 blocos, contratos TokenBridge, empacotamento seletivo dos primitivos Spell UI (`fallback-avatar.tsx`, `copy-button.tsx`) e de `licenses/LICENSE-SPELLUI-MIT.txt` apenas quando o projeto usa `RecordList` ou `NotificationList`, além da ausência de `recharts` fora da categoria de gráficos (17/17 testes).
 - A verificação real no navegador valida estados vazios, estados real/erro e sucesso no `CopyButton` (`data-copy-status`), strings longas sem quebra em `390x844` sem overflow horizontal, Modo Experimentar (Ocean Breeze Dark + densidades Compacto/Padrão/Confortável), categoria no Editor Puck com edição ao vivo de propriedades, Modo Apresentar com alternância interativa de leitura no `NotificationList`, build + execução do frontend React exportado e paridade DOM/visual em desktop (`1440x900`), tablet (`768x1024`) e mobile (`390x844`).
 - Capturas registradas em [docs/screenshots/](../docs/screenshots/): `information-composition-light.png`, `information-composition-dark.png`, `information-exported-frontend.png` e `information-mobile.png`.
+
+## Formulários e interação (Fase 8.3)
+
+```bash
+impeccable detect app/components/ui/switch.tsx app/components/ui/label-input.tsx app/components/ui/rich-button.tsx app/components/ui/animated-checkbox.tsx app/puck/config/components/auth-form/auth-form.tsx app/puck/config/components/settings-panel/settings-panel.tsx app/puck/config/components/file-upload/file-upload.tsx app/puck/config/components/stepper-form/stepper-form.tsx app/puck/config/components/quick-actions/quick-actions.tsx --json
+npm test && npm run typecheck && npm run build
+node tests/interaction-blocks.browser.mjs
+```
+
+- A suíte unitária cobre a categoria ampliada **Formulários e interação** (35 blocos no catálogo preservando os 30 anteriores), contratos TokenBridge, empacotamento seletivo de `switch.tsx`, `label-input.tsx`, `rich-button.tsx`, `animated-checkbox.tsx` e `licenses/LICENSE-SPELLUI-MIT.txt`, validação local de arquivos, acessibilidade ARIA das primitivas, coleta recursiva de slots no `StepperForm` e reconciliação de estado sem reinicialização em referência equivalente no `SettingsPanel` (`22/22` testes).
+- A verificação real no navegador valida os cinco blocos individualmente e em composição nos quatro modos (**Experimentar** em Ocean Breeze Dark + 3 densidades, **Editar** no Puck sem submissões/navegações/seletores involuntários e com edição ao vivo, **Apresentar** em desktop e mobile `390x844`, e **frontend React exportado** fora do repositório com `npm install`, `typecheck`, `build` e `vite preview`), além de seleção/rejeição/remoção local de arquivos via CDP, preservação de valores entre etapas no `StepperForm`, estabilidade de foco/valores e igualdade de métricas DOM entre Apresentar e frontend exportado.
+- Capturas registradas em [docs/screenshots/](../docs/screenshots/): `interaction-composition-light.png`, `interaction-composition-dark.png`, `interaction-exported-frontend.png` e `interaction-mobile.png`.
