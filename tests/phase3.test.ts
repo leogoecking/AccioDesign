@@ -270,7 +270,7 @@ describe("AccioDesign Fase 3 — Templates, Persistência Isolada e Compatibilid
   it("mantém compatibilidade integral entre Experimentar, Editar e Apresentar com o catálogo do Puck", () => {
     const registeredComponents = new Set(Object.keys(config.components));
     assert.equal(registeredComponents.has("KanbanBoard"), true);
-    assert.equal(registeredComponents.size, 35);
+    assert.equal(registeredComponents.size, 40);
 
     for (const template of GALLERY_TEMPLATES_META) {
       const data = instantiateTemplate(template.id);
@@ -474,7 +474,7 @@ describe("Fase 4 — contrato visual", () => {
 });
 
 describe("Fase 5 — frontend React exportado", () => {
-  it("inclui as 35 views e dependências permitidas sem incorporar o editor", async () => {
+  it("inclui as 40 views e dependências permitidas sem incorporar o editor", async () => {
     const { buildDesignFiles } = await import("../app/export/design-export.server");
     const blank = instantiateTemplate("em-branco");
     const data = {
@@ -779,7 +779,7 @@ describe("Fase 8.2 — Informações e atividades", () => {
       "NotificationList",
     ]);
 
-    assert.equal(Object.keys(config.components).length, 35);
+    assert.equal(Object.keys(config.components).length, 40);
     for (const name of category.components!) {
       assert.ok(config.components[name as keyof typeof config.components], name);
     }
@@ -1046,7 +1046,7 @@ describe("Fase 8.3 — Formulários e interação", () => {
       "QuickActions",
     ]);
 
-    assert.equal(Object.keys(config.components).length, 35);
+    assert.equal(Object.keys(config.components).length, 40);
     for (const name of category.components!) {
       assert.ok(config.components[name as keyof typeof config.components], name);
     }
@@ -1388,5 +1388,194 @@ describe("Fase 8.3 — Formulários e interação", () => {
       })
     );
     assert.match(controlledRememberHtml, /role="checkbox"[^>]*aria-checked="true"/);
+  });
+});
+
+describe("Fase 8.4 — Feedback e estados", () => {
+  it("registra os cinco blocos na categoria Feedback e estados totalizando 40 blocos", () => {
+    const category = config.categories?.feedback;
+    assert.ok(category);
+    assert.equal(category.title, "Feedback e estados");
+    assert.deepEqual(category.components, [
+      "AlertBanner",
+      "EmptyState",
+      "LoadingState",
+      "ConfirmationDialog",
+      "SystemStatus",
+    ]);
+
+    assert.equal(Object.keys(config.components).length, 40);
+    for (const name of category.components!) {
+      assert.ok(config.components[name as keyof typeof config.components], name);
+    }
+  });
+
+  it("empacota primitivas shadcn e Spell UI seletivamente sem recharts ou Puck", async () => {
+    const { buildDesignFiles, buildDesignZip } = await import("../app/export/design-export.server");
+    const blocks = [
+      { type: "AlertBanner", slug: "alert-banner", spellUi: true, needs: ["alert.tsx", "rich-button.tsx"], avoids: ["alert-dialog.tsx", "spinner.tsx", "bars-spinner.tsx"] },
+      { type: "EmptyState", slug: "empty-state", spellUi: true, needs: ["rich-button.tsx"], avoids: ["alert.tsx", "alert-dialog.tsx", "spinner.tsx"] },
+      { type: "LoadingState", slug: "loading-state", spellUi: true, needs: ["spinner.tsx", "bars-spinner.tsx", "skeleton.tsx"], avoids: ["alert.tsx", "alert-dialog.tsx", "rich-button.tsx"] },
+      { type: "ConfirmationDialog", slug: "confirmation-dialog", spellUi: true, needs: ["alert-dialog.tsx", "rich-button.tsx"], avoids: ["alert.tsx", "spinner.tsx", "bars-spinner.tsx"] },
+      { type: "SystemStatus", slug: "system-status", spellUi: false, needs: ["badge.tsx", "separator.tsx"], avoids: ["alert.tsx", "alert-dialog.tsx", "spinner.tsx", "bars-spinner.tsx", "rich-button.tsx"] },
+    ] as const;
+
+    for (const template of ALL_TEMPLATES_META) {
+      const data = instantiateTemplate(template.id);
+      const files = buildDesignFiles({
+        id: `proj-8-4-${template.id}`,
+        name: template.name,
+        templateId: template.id,
+        createdAt: "",
+        updatedAt: "",
+        data,
+      });
+      for (const rel of ["alert.tsx", "alert-dialog.tsx", "spinner.tsx", "bars-spinner.tsx"]) {
+        assert.equal(`frontend/src/components/ui/${rel}` in files, false, `${template.id} não deve incluir ${rel}`);
+      }
+    }
+
+    for (const spec of blocks) {
+      const entry = config.components[spec.type];
+      const base = instantiateTemplate("em-branco", `Teste ${spec.type}`);
+      base.content = [
+        { type: spec.type, props: { ...entry.defaultProps, id: `${spec.type}-solo` } },
+      ] as typeof base.content;
+
+      const project = {
+        id: `proj-${spec.slug}`,
+        name: `Teste ${spec.type}`,
+        templateId: "em-branco",
+        createdAt: "",
+        updatedAt: "",
+        data: base,
+      };
+      const files = buildDesignFiles(project);
+      const pkg = JSON.parse(files["frontend/package.json"]);
+
+      assert.equal("recharts" in pkg.dependencies, false, `${spec.type} não deve incluir recharts`);
+      assert.equal("@puckeditor/core" in pkg.dependencies, false);
+      assert.ok(files[`frontend/src/puck/config/components/${spec.slug}/${spec.slug}.tsx`]);
+      assert.match(files["components.md"], new RegExp(spec.type));
+
+      assert.equal(
+        "frontend/licenses/LICENSE-SPELLUI-MIT.txt" in files,
+        spec.spellUi,
+        `${spec.type} LICENSE-SPELLUI-MIT.txt`
+      );
+      for (const needed of spec.needs) {
+        assert.ok(files[`frontend/src/components/ui/${needed}`], `${spec.type} precisa de ${needed}`);
+      }
+      for (const avoided of spec.avoids) {
+        assert.equal(`frontend/src/components/ui/${avoided}` in files, false, `${spec.type} não deve incluir ${avoided}`);
+      }
+
+      assert.deepStrictEqual(await buildDesignZip(project), await buildDesignZip(project));
+    }
+  });
+
+  it("valida semântica ARIA, presets, reduced-motion, estado controlado e derivação em Feedback e estados", async () => {
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { AlertBanner } = await import("../app/puck/config/components/alert-banner/alert-banner");
+    const { EmptyState } = await import("../app/puck/config/components/empty-state/empty-state");
+    const { LoadingState } = await import("../app/puck/config/components/loading-state/loading-state");
+    const {
+      SystemStatus,
+      deriveOverallSystemStatus,
+    } = await import("../app/puck/config/components/system-status/system-status");
+
+    const errorAlertHtml = renderToStaticMarkup(
+      createElement(AlertBanner, { status: "error", variant: "default", title: "Falha crítica", description: "Detalhe" })
+    );
+    assert.match(errorAlertHtml, /role="alert"/);
+    assert.match(errorAlertHtml, /Erro/);
+
+    const infoAlertHtml = renderToStaticMarkup(
+      createElement(AlertBanner, { status: "info", variant: "compact", title: "Aviso leve" })
+    );
+    assert.match(infoAlertHtml, /role="status"/);
+    assert.match(infoAlertHtml, /Informativo/);
+
+    const dismissedAlertHtml = renderToStaticMarkup(
+      createElement(AlertBanner, { status: "success", variant: "default", title: "Oculto", dismissed: true })
+    );
+    assert.equal(dismissedAlertHtml, "");
+
+    const emptyHtml = renderToStaticMarkup(
+      createElement(EmptyState, {
+        preset: "no-results",
+        variant: "compact",
+        title: "",
+        description: "",
+        primaryActionLabel: "Limpar",
+      })
+    );
+    assert.match(emptyHtml, /Nenhum resultado encontrado/);
+    assert.match(emptyHtml, /data-slot="rich-button"/);
+
+    for (const mode of ["spinner", "bars", "cards", "table", "list"] as const) {
+      const loadingHtml = renderToStaticMarkup(
+        createElement(LoadingState, { loading: true, mode, itemCount: 2, columns: 3 })
+      );
+      assert.match(loadingHtml, /aria-busy="true"/);
+      assert.match(loadingHtml, /motion-reduce:animate-none/);
+      assert.match(loadingHtml, new RegExp(`data-loading-mode="${mode}"`));
+    }
+
+    const doneHtml = renderToStaticMarkup(
+      createElement(
+        LoadingState,
+        { loading: false, mode: "spinner" },
+        createElement("div", null, "Dados prontos")
+      )
+    );
+    assert.match(doneHtml, /Dados prontos/);
+    assert.doesNotMatch(doneHtml, /aria-busy="true"/);
+
+    assert.equal(deriveOverallSystemStatus([]).status, "unknown");
+    assert.equal(
+      deriveOverallSystemStatus([
+        { name: "API", status: "operational" },
+        { name: "DB", status: "operational" },
+      ]).status,
+      "operational"
+    );
+    assert.equal(
+      deriveOverallSystemStatus([
+        { name: "API", status: "operational" },
+        { name: "ERP", status: "maintenance" },
+      ]).status,
+      "maintenance"
+    );
+    assert.equal(
+      deriveOverallSystemStatus([
+        { name: "API", status: "operational" },
+        { name: "SEFAZ", status: "degraded" },
+      ]).status,
+      "degraded"
+    );
+    assert.equal(
+      deriveOverallSystemStatus([
+        { name: "API", status: "degraded" },
+        { name: "Auth", status: "outage" },
+      ]).status,
+      "outage"
+    );
+
+    const statusHtml = renderToStaticMarkup(
+      createElement(SystemStatus, {
+        title: "Saúde",
+        variant: "default",
+        services: [
+          { name: "Pagamentos", status: "operational", latencyMs: 65 },
+          { name: "Fiscal", status: "outage", incidentDescription: "Fora do ar" },
+        ],
+      })
+    );
+    assert.match(statusHtml, /Estado geral: Indisponível/);
+    assert.match(statusHtml, /Operacional/);
+    assert.match(statusHtml, /Indisponível/);
+    assert.match(statusHtml, /65 ms/);
   });
 });

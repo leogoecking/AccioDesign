@@ -101,6 +101,22 @@ import NotificationList, {
   type NotificationListProps,
 } from "~/puck/config/components/notification-list";
 
+import AlertBanner, {
+  type AlertBannerProps,
+} from "~/puck/config/components/alert-banner";
+import EmptyState, {
+  type EmptyStateProps,
+} from "~/puck/config/components/empty-state";
+import LoadingState, {
+  type LoadingStateProps,
+} from "~/puck/config/components/loading-state";
+import ConfirmationDialog, {
+  type ConfirmationDialogProps,
+} from "~/puck/config/components/confirmation-dialog";
+import SystemStatus, {
+  type SystemStatusProps,
+} from "~/puck/config/components/system-status";
+
 import {
   EditorModeProvider as VisualEditorModeProvider,
   type EditorModeProviderProps,
@@ -143,6 +159,11 @@ export type Props = {
   ProgressCard: ProgressCardProps;
   AgendaCard: AgendaCardProps;
   NotificationList: NotificationListProps;
+  AlertBanner: AlertBannerProps;
+  EmptyState: EmptyStateProps;
+  LoadingState: LoadingStateProps;
+  ConfirmationDialog: ConfirmationDialogProps;
+  SystemStatus: SystemStatusProps;
 };
 
 export type Config = PuckConfig<Props, RootProps>;
@@ -216,6 +237,17 @@ export const config: Config = {
         "NotificationList",
       ],
     },
+    feedback: {
+      title: "Feedback e estados",
+      defaultExpanded: true,
+      components: [
+        "AlertBanner",
+        "EmptyState",
+        "LoadingState",
+        "ConfirmationDialog",
+        "SystemStatus",
+      ],
+    },
   },
   components: {
     Header,
@@ -253,6 +285,11 @@ export const config: Config = {
     ProgressCard,
     AgendaCard,
     NotificationList,
+    AlertBanner,
+    EmptyState,
+    LoadingState,
+    ConfirmationDialog,
+    SystemStatus,
   },
   root: rootConfig,
 };
@@ -261,7 +298,13 @@ export type Data = PuckData<Props, RootProps>;
 
 export { ErrorBoundary } from "~/puck/components/error-boundary";
 export function EditorModeProvider(props: EditorModeProviderProps) {
-  return <VisualEditorModeProvider {...props} overlayRef={props.isEditor ? registerOverlayPortal : undefined} />;
+  const resolvedOverlayRef =
+    "overlayRef" in props
+      ? props.overlayRef
+      : props.isEditor
+        ? registerOverlayPortal
+        : undefined;
+  return <VisualEditorModeProvider {...props} overlayRef={resolvedOverlayRef} />;
 }
 export { useIsEditorMode } from "~/puck/context/is-editor-mode-context";
 
