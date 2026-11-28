@@ -1996,4 +1996,67 @@ describe("Fase 9.1 — Infraestrutura de variantes visuais", () => {
     });
     assert.equal("frontend/src/puck/components/visual-variants.ts" in filesWithout, false);
   });
+
+  it("hardening: preserva estrutura estável no CardGrid e semântica de badgeVariant no KpiCard featured", async () => {
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { getVisualVariantOptions } = await import("../app/puck/components/visual-variants");
+    const { CardGrid } = await import("../app/puck/config/components/card-grid/card-grid");
+    const {
+      KpiCard,
+      getFeaturedBadgeClass,
+    } = await import("../app/puck/config/components/kpi-card/kpi-card");
+
+    // CardGrid: mesma estrutura Card/CardFooter em todas as 4 variantes + botão preservado
+    for (const opt of getVisualVariantOptions("CardGrid")) {
+      const html = renderToStaticMarkup(
+        createElement(CardGrid, {
+          visualVariant: opt.id,
+          heading: "Fluxos",
+          columns: "2",
+          cards: [
+            {
+              icon: "shield",
+              heading: "Segurança",
+              description: "Controle de sessões.",
+              button: { label: "Configurar", url: "#seguranca" },
+            },
+          ],
+        })
+      );
+      assert.match(html, new RegExp(`data-visual-variant="${opt.id}"`));
+      assert.match(html, /data-slot="card"/);
+      assert.match(html, /data-slot="card-footer"/);
+      assert.match(html, /Configurar/);
+    }
+
+    // KpiCard featured: preserva data-variant e contraste próprio sem neutralizar destructive
+    const badgeVariants = ["default", "secondary", "destructive", "outline"] as const;
+    const classesSeen = new Set<string>();
+    for (const bv of badgeVariants) {
+      classesSeen.add(getFeaturedBadgeClass(bv));
+      const html = renderToStaticMarkup(
+        createElement(KpiCard, {
+          visualVariant: "featured",
+          title: "Erros Críticos",
+          value: "18",
+          delta: "+4",
+          trend: "down",
+          icon: "alert-circle",
+          badgeLabel: `Estado ${bv}`,
+          badgeVariant: bv,
+        })
+      );
+      assert.match(html, /data-visual-variant="featured"/);
+      assert.match(html, new RegExp(`data-slot="badge"[^>]*data-variant="${bv}"`));
+      if (bv === "destructive") {
+        assert.match(html, /bg-destructive/);
+        assert.match(html, /text-destructive-foreground/);
+      } else if (bv === "default") {
+        assert.match(html, /bg-primary-foreground/);
+        assert.match(html, /text-primary/);
+      }
+    }
+    assert.equal(classesSeen.size, 4);
+  });
 });

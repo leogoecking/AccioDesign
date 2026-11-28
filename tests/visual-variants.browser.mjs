@@ -772,17 +772,24 @@ async function main() {
       previewServer.kill("SIGTERM");
     }
 
-    // Stage 3: React harness verifying focus & internal state preservation across all DashboardCard variants
+    // Stage 3: React harness verifying focus & state preservation (DashboardCard slot & CardGrid button) + KpiCard featured badges in Light/Dark
     const harnessMain = `import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./theme.css";
+import { CardGrid } from "~/puck/config/components/card-grid/card-grid";
 import { DashboardCard } from "~/puck/config/components/dashboard-card/dashboard-card";
-import type { DashboardCardVisualVariant } from "~/puck/components/visual-variants";
+import { KpiCard } from "~/puck/config/components/kpi-card/kpi-card";
+import type {
+  CardGridVisualVariant,
+  DashboardCardVisualVariant,
+} from "~/puck/components/visual-variants";
 
 declare global {
   interface Window {
     __vvHarness?: {
       setVariant: (next: DashboardCardVisualVariant) => void;
+      setCardGridVariant: (next: CardGridVisualVariant) => void;
+      setThemeMode: (mode: "light" | "dark") => void;
     };
   }
 }
@@ -818,10 +825,21 @@ const stableSlot = ({ className }: { className?: string }) => (
 
 function Harness() {
   const [variant, setVariant] = useState<DashboardCardVisualVariant>("original");
-  window.__vvHarness = { setVariant };
+  const [gridVariant, setGridVariant] = useState<CardGridVisualVariant>("original");
+  const [themeMode, setThemeMode] = useState<"light" | "dark">("light");
+  window.__vvHarness = {
+    setVariant,
+    setCardGridVariant: setGridVariant,
+    setThemeMode,
+  };
 
   return (
-    <div data-accio-theme="" data-theme-mode="light" data-theme-preset="default" className="min-h-screen bg-background p-6 text-foreground">
+    <div
+      data-accio-theme=""
+      data-theme-mode={themeMode}
+      data-theme-preset="default"
+      className={\`min-h-screen space-y-6 bg-background p-6 text-foreground \${themeMode === "dark" ? "dark" : ""}\`}
+    >
       <DashboardCard
         visualVariant={variant}
         title="Card com Estado no Slot"
@@ -833,6 +851,35 @@ function Harness() {
         footerButton={{ label: "Ação", url: "#acao", variant: "outline", size: "sm" }}
         content={stableSlot}
       />
+
+      <div data-testid="card-grid-harness">
+        <CardGrid
+          visualVariant={gridVariant}
+          heading="Módulos com Foco"
+          columns="2"
+          cards={[
+            {
+              icon: "shield",
+              heading: "Permissões",
+              description: "Controle de papéis.",
+              button: { label: "Abrir permissões", url: "#permissoes", variant: "outline", size: "sm" },
+            },
+            {
+              icon: "users",
+              heading: "Equipes",
+              description: "Operadores ativos.",
+              button: { label: "Gerenciar equipes", url: "#equipes", variant: "outline", size: "sm" },
+            },
+          ]}
+        />
+      </div>
+
+      <div data-testid="kpi-featured-badges" className="grid grid-cols-2 gap-4">
+        <KpiCard visualVariant="featured" title="KPI Default" value="100" trend="up" delta="+5%" badgeLabel="Padrão" badgeVariant="default" />
+        <KpiCard visualVariant="featured" title="KPI Secondary" value="200" trend="neutral" delta="0%" badgeLabel="Secundário" badgeVariant="secondary" />
+        <KpiCard visualVariant="featured" title="KPI Destructive" value="14" trend="down" delta="-9%" badgeLabel="Crítico" badgeVariant="destructive" />
+        <KpiCard visualVariant="featured" title="KPI Outline" value="80%" trend="up" delta="+2%" badgeLabel="Contorno" badgeVariant="outline" />
+      </div>
     </div>
   );
 }
@@ -902,6 +949,70 @@ createRoot(document.getElementById("root")!).render(<Harness />);
         });
       }
       console.log("✔ Slot DOM identity, focus, input value & state preserved across all 4 variants");
+
+      // CardGrid button focus preservation across all 4 variants
+      await client.eval(`(() => {
+        const btn = document.querySelector('[data-testid="card-grid-harness"] a, [data-testid="card-grid-harness"] button');
+        window.__initialGridBtn = btn;
+        btn.focus();
+      })()`);
+      assert.equal(
+        await client.eval(`document.activeElement === window.__initialGridBtn`),
+        true,
+        "Initial CardGrid button focused"
+      );
+      for (const nextGridVariant of ["outlined", "elevated", "minimal", "original"]) {
+        await client.eval(`window.__vvHarness.setCardGridVariant('${nextGridVariant}')`);
+        await client.waitFor(
+          `document.querySelector('[data-testid="card-grid-harness"] [data-visual-variant="${nextGridVariant}"]')`,
+          3000,
+          `CardGrid switched to ${nextGridVariant}`
+        );
+        const gridFocusState = await client.eval(`({
+          sameNode: document.querySelector('[data-testid="card-grid-harness"] a, [data-testid="card-grid-harness"] button') === window.__initialGridBtn,
+          focused: document.activeElement === window.__initialGridBtn,
+        })`);
+        assert.deepEqual(gridFocusState, { sameNode: true, focused: true });
+      }
+      console.log("✔ CardGrid button DOM identity & focus preserved across all 4 variants");
+
+      // KpiCard featured badgeVariant semantics & Light/Dark contrast check
+      for (const mode of ["light", "dark"]) {
+        await client.eval(`window.__vvHarness.setThemeMode('${mode}')`);
+        await client.waitFor(
+          `document.querySelector('[data-accio-theme]')?.getAttribute('data-theme-mode') === '${mode}'`,
+          3000,
+          `Theme mode ${mode}`
+        );
+        const badgeStyles = await client.eval(`(() => {
+          const badges = Array.from(document.querySelectorAll('[data-testid="kpi-featured-badges"] [data-slot="badge"]'));
+          return badges.map((el) => {
+            const st = getComputedStyle(el);
+            return {
+              variant: el.getAttribute('data-variant'),
+              bg: st.backgroundColor,
+              border: st.borderColor,
+              color: st.color,
+            };
+          });
+        })()`);
+        assert.deepEqual(
+          badgeStyles.map((b) => b.variant),
+          ["default", "secondary", "destructive", "outline"]
+        );
+        const distinctSignatures = new Set(badgeStyles.map((b) => `${b.bg}|${b.border}|${b.color}`));
+        assert.equal(distinctSignatures.size, 4, `All 4 badgeVariants must look distinct in ${mode}`);
+        for (const item of badgeStyles) {
+          assert.notEqual(item.color, item.bg, `Badge ${item.variant} must have readable contrast in ${mode}`);
+        }
+        const destructive = badgeStyles.find((b) => b.variant === "destructive");
+        const secondary = badgeStyles.find((b) => b.variant === "secondary");
+        const def = badgeStyles.find((b) => b.variant === "default");
+        assert.notEqual(destructive.bg, "rgba(0, 0, 0, 0)");
+        assert.notEqual(destructive.bg, secondary.bg);
+        assert.notEqual(destructive.bg, def.bg);
+      }
+      console.log("✔ KpiCard featured badgeVariant semantics & Light/Dark contrast verified");
     } finally {
       harnessServer.kill("SIGTERM");
     }

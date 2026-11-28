@@ -29,6 +29,19 @@ export interface KpiCardProps {
   badgeVariant?: BadgeVariant;
 }
 
+export function getFeaturedBadgeClass(badgeVariant: BadgeVariant = "secondary"): string {
+  if (badgeVariant === "destructive") {
+    return "border-primary-foreground/25 bg-destructive text-destructive-foreground shadow-xs dark:bg-destructive dark:text-destructive-foreground";
+  }
+  if (badgeVariant === "default") {
+    return "border-transparent bg-primary-foreground text-primary";
+  }
+  if (badgeVariant === "outline") {
+    return "border-primary-foreground/45 bg-transparent text-primary-foreground";
+  }
+  return "border-transparent bg-primary-foreground/18 text-primary-foreground";
+}
+
 export const KpiCard = ({
   visualVariant,
   title,
@@ -173,8 +186,8 @@ export const KpiCard = ({
             <div className="flex items-center gap-2">
               {badgeLabel ? (
                 <Badge
-                  variant="outline"
-                  className="border-primary-foreground/25 bg-primary-foreground/15 text-primary-foreground"
+                  variant={badgeVariant}
+                  className={getFeaturedBadgeClass(badgeVariant)}
                 >
                   {badgeLabel}
                 </Badge>
