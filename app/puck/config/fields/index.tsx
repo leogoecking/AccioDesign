@@ -293,3 +293,5 @@ export const formDefaults: CompoundFormProps = {
     icon: "move-right",
   },
 };
+
+export { createVisualVariantField } from "./visual-variant-field";

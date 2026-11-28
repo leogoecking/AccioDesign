@@ -1,5 +1,5 @@
 import type { ComponentConfig } from "@puckeditor/core";
-import { badgeVariantField, icon } from "~/puck/config/fields";
+import { badgeVariantField, createVisualVariantField, icon } from "~/puck/config/fields";
 import { KpiCard, type KpiCardProps } from "./kpi-card";
 
 export type { KpiCardProps };
@@ -7,6 +7,7 @@ export type { KpiCardProps };
 export const conf: ComponentConfig<KpiCardProps> = {
   label: "Card KPI",
   fields: {
+    visualVariant: createVisualVariantField("KpiCard"),
     title: {
       type: "text",
       label: "Título da métrica",
@@ -43,6 +44,7 @@ export const conf: ComponentConfig<KpiCardProps> = {
     badgeVariant: badgeVariantField,
   },
   defaultProps: {
+    visualVariant: "original",
     title: "Ticket Médio",
     value: "R$ 1.240,00",
     delta: "+11,8%",

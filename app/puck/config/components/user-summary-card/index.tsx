@@ -1,5 +1,5 @@
 import type { ComponentConfig } from "@puckeditor/core";
-import { badgeVariantField, button } from "~/puck/config/fields";
+import { badgeVariantField, button, createVisualVariantField } from "~/puck/config/fields";
 import { UserSummaryCard, type UserSummaryCardProps } from "./user-summary-card";
 
 export type { UserSummaryCardProps };
@@ -7,6 +7,7 @@ export type { UserSummaryCardProps };
 export const conf: ComponentConfig<UserSummaryCardProps> = {
   label: "Card de Equipe / Usuários",
   fields: {
+    visualVariant: createVisualVariantField("UserSummaryCard"),
     title: {
       type: "text",
       label: "Título",
@@ -45,6 +46,7 @@ export const conf: ComponentConfig<UserSummaryCardProps> = {
     },
   },
   defaultProps: {
+    visualVariant: "original",
     title: "Responsáveis de Plantão",
     description: "Operadores com acesso administrativo ativo neste turno.",
     members: [

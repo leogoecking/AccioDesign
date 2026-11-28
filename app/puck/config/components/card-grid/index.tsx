@@ -2,6 +2,7 @@ import type { ComponentConfig } from "@puckeditor/core";
 import {
   cards,
   contentFields,
+  createVisualVariantField,
   padding,
   paddingDefaults,
 } from "~/puck/config/fields";
@@ -12,6 +13,7 @@ export type { CardGridProps };
 export const conf: ComponentConfig<CardGridProps> = {
   label: "Grade de Cards",
   fields: {
+    visualVariant: createVisualVariantField("CardGrid"),
     ...contentFields,
     columns: {
       type: "radio",
@@ -30,6 +32,7 @@ export const conf: ComponentConfig<CardGridProps> = {
     padding,
   },
   defaultProps: {
+    visualVariant: "original",
     heading: "Módulos do Painel",
     description:
       "Atalhos administrativos para os principais fluxos da operação.",

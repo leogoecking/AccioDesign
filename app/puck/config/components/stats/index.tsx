@@ -1,6 +1,7 @@
 import type { ComponentConfig } from "@puckeditor/core";
 import {
   contentFields,
+  createVisualVariantField,
   padding,
   paddingDefaults,
 } from "~/puck/config/fields";
@@ -11,6 +12,7 @@ export type { StatsProps };
 export const conf: ComponentConfig<StatsProps> = {
   label: "Faixa de Estatísticas",
   fields: {
+    visualVariant: createVisualVariantField("Stats"),
     layout: {
       type: "radio",
       label: "Layout",
@@ -73,6 +75,7 @@ export const conf: ComponentConfig<StatsProps> = {
     padding,
   },
   defaultProps: {
+    visualVariant: "original",
     layout: "inline",
     heading: "Indicadores-chave do período",
     description:

@@ -1767,3 +1767,296 @@ describe("Fase 8.4 — Feedback e estados", () => {
     }));
   });
 });
+
+describe("Fase 9.1 — Infraestrutura de variantes visuais", () => {
+  it("registra 20 combinações estáveis em pt-BR com fallback para original e preserva os 40 blocos", async () => {
+    const {
+      VISUAL_VARIANT_REGISTRY,
+      getVisualVariantDefinition,
+      getVisualVariantOptions,
+      resolveVisualVariant,
+      supportsVisualVariants,
+    } = await import("../app/puck/components/visual-variants");
+
+    assert.equal(Object.keys(config.components).length, 40);
+    const expectedComponents = [
+      "DashboardCard",
+      "KpiCard",
+      "Stats",
+      "CardGrid",
+      "UserSummaryCard",
+    ] as const;
+
+    let totalCombinations = 0;
+    for (const name of expectedComponents) {
+      assert.equal(supportsVisualVariants(name), true);
+      const options = getVisualVariantOptions(name);
+      assert.equal(options.length, 4, `${name} deve possuir 4 variantes`);
+      assert.equal(options[0].id, "original");
+      assert.equal(options[0].label, "Original");
+      for (const option of options) {
+        assert.ok(option.label.trim().length > 0);
+        assert.ok(option.description.trim().length > 10);
+      }
+      assert.equal(resolveVisualVariant(name, undefined), "original");
+      assert.equal(resolveVisualVariant(name, "inexistente"), "original");
+      assert.equal(getVisualVariantDefinition(name, "inexistente").id, "original");
+      assert.ok(VISUAL_VARIANT_REGISTRY[name].length === 4);
+      totalCombinations += options.length;
+    }
+
+    assert.equal(totalCombinations, 20);
+    assert.equal(supportsVisualVariants("AlertBanner"), false);
+    assert.equal(supportsVisualVariants("Divider"), false);
+  });
+
+  it("renderiza todas as 20 combinações preservando dados e slot filho", async () => {
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { getVisualVariantOptions } = await import("../app/puck/components/visual-variants");
+    const { DashboardCard } = await import("../app/puck/config/components/dashboard-card/dashboard-card");
+    const { KpiCard } = await import("../app/puck/config/components/kpi-card/kpi-card");
+    const { Stats } = await import("../app/puck/config/components/stats/stats");
+    const { CardGrid } = await import("../app/puck/config/components/card-grid/card-grid");
+    const { UserSummaryCard } = await import("../app/puck/config/components/user-summary-card/user-summary-card");
+
+    for (const opt of getVisualVariantOptions("DashboardCard")) {
+      const html = renderToStaticMarkup(
+        createElement(DashboardCard, {
+          visualVariant: opt.id,
+          title: "Operações Ativas",
+          description: "Resumo de processamento",
+          icon: "layers",
+          size: "default",
+          badge: { label: "Estável", variant: "secondary" },
+          bodyText: "Monitoramento contínuo.",
+          footerButton: { label: "Ver mais", url: "#detalhes", variant: "outline", size: "sm" },
+          content: ({ className }: { className?: string }) =>
+            createElement("div", { className, "data-slot": "child-marker" }, "Conteúdo no slot"),
+        })
+      );
+      assert.match(html, new RegExp(`data-visual-variant="${opt.id}"`));
+      assert.match(html, /Operações Ativas/);
+      assert.match(html, /Conteúdo no slot/);
+      assert.match(html, /Ver mais/);
+    }
+
+    for (const opt of getVisualVariantOptions("KpiCard")) {
+      const html = renderToStaticMarkup(
+        createElement(KpiCard, {
+          visualVariant: opt.id,
+          title: "Receita Líquida",
+          value: "R$ 94.200",
+          delta: "+12,4%",
+          trend: "up",
+          helperText: "Vs. mês anterior",
+          icon: "dollar-sign",
+          badgeLabel: "Meta",
+        })
+      );
+      assert.match(html, new RegExp(`data-visual-variant="${opt.id}"`));
+      assert.match(html, /Receita Líquida/);
+      assert.match(html, /R\$ 94\.200/);
+      assert.match(html, /\+12,4%/);
+    }
+
+    for (const opt of getVisualVariantOptions("Stats")) {
+      const html = renderToStaticMarkup(
+        createElement(Stats, {
+          visualVariant: opt.id,
+          layout: "section",
+          heading: "Indicadores Gerais",
+          description: "Visão consolidada.",
+          statistics: [
+            { label: "Pedidos", value: "1.420", percentage: 8, direction: "increase", polarity: "positive" },
+            { label: "Atrasos", value: "12", percentage: 2, direction: "decrease", polarity: "negative" },
+          ],
+        })
+      );
+      assert.match(html, new RegExp(`data-visual-variant="${opt.id}"`));
+      assert.match(html, /Indicadores Gerais/);
+      assert.match(html, /1\.420/);
+    }
+
+    for (const opt of getVisualVariantOptions("CardGrid")) {
+      const html = renderToStaticMarkup(
+        createElement(CardGrid, {
+          visualVariant: opt.id,
+          heading: "Módulos",
+          columns: "2",
+          cards: [
+            { icon: "users", heading: "Equipes", description: "Gestão de acessos", button: { label: "Abrir", url: "#eq" } },
+            { icon: "shield", heading: "Auditoria", description: "Trilhas e logs", button: { label: "Consultar", url: "#au" } },
+          ],
+        })
+      );
+      assert.match(html, new RegExp(`data-visual-variant="${opt.id}"`));
+      assert.match(html, /Equipes/);
+      assert.match(html, /Consultar/);
+    }
+
+    for (const opt of getVisualVariantOptions("UserSummaryCard")) {
+      const html = renderToStaticMarkup(
+        createElement(UserSummaryCard, {
+          visualVariant: opt.id,
+          title: "Plantão Técnico",
+          description: "Equipe ativa",
+          members: [
+            { name: "Marina Costa", role: "Líder", initials: "MC", status: "Online" },
+            { name: "Rafael Mendes", role: "SRE", initials: "RM", status: "Ativo" },
+          ],
+          footerButton: { label: "Gerenciar", url: "#ger", variant: "outline", size: "sm" },
+        })
+      );
+      assert.match(html, new RegExp(`data-visual-variant="${opt.id}"`));
+      assert.match(html, /Marina Costa/);
+      assert.match(html, /Rafael Mendes/);
+      assert.match(html, /Gerenciar/);
+    }
+
+    // Fallback legado sem visualVariant definido
+    const legacyCardHtml = renderToStaticMarkup(
+      createElement(DashboardCard, { title: "Legado", size: "default" })
+    );
+    assert.match(legacyCardHtml, /data-visual-variant="original"/);
+  });
+
+  it("registra visualVariant em design.json, components.md, DESIGN.md e empacota visual-variants.ts seletivamente", async () => {
+    const { buildDesignFiles, buildDesignZip } = await import("../app/export/design-export.server");
+
+    const base = instantiateTemplate("em-branco", "Exportação Variantes");
+    base.content = [
+      {
+        type: "DashboardCard",
+        props: {
+          ...config.components.DashboardCard.defaultProps,
+          id: "dc-export",
+          visualVariant: "featured",
+        },
+      },
+      {
+        type: "KpiCard",
+        props: {
+          ...config.components.KpiCard.defaultProps,
+          id: "kpi-export",
+          visualVariant: "executive",
+        },
+      },
+      {
+        type: "Stats",
+        props: {
+          ...config.components.Stats.defaultProps,
+          id: "stats-export",
+          visualVariant: "segmented",
+        },
+      },
+    ] as typeof base.content;
+
+    const project = {
+      id: "proj-variants-export",
+      name: "Exportação Variantes",
+      templateId: "em-branco",
+      createdAt: "",
+      updatedAt: "",
+      data: base,
+    };
+
+    const files = buildDesignFiles(project);
+    const pkg = JSON.parse(files["frontend/package.json"]);
+    assert.equal("@puckeditor/core" in pkg.dependencies, false);
+    assert.ok(files["frontend/src/puck/components/visual-variants.ts"]);
+    assert.equal("frontend/src/puck/config/fields/visual-variant-field.tsx" in files, false);
+    assert.match(files["DESIGN.md"], /"variantesVisuais"/);
+    assert.match(files["DESIGN.md"], /"id": "featured"/);
+    assert.match(files["DESIGN.md"], /"nome": "Executivo"/);
+    assert.match(files["DESIGN.md"], /"id": "segmented"/);
+    assert.match(files["components.md"], /"varianteVisual":\{"id":"featured","nome":"Destaque"/);
+    assert.match(files["components.md"], /"varianteVisual":\{"id":"executive","nome":"Executivo"/);
+    assert.match(files["components.md"], /"varianteVisual":\{"id":"segmented","nome":"Segmentado"/);
+
+    const exportedDesign = JSON.parse(files["frontend/src/design.json"]);
+    assert.equal(exportedDesign.content[0].props.visualVariant, "featured");
+    assert.deepStrictEqual(await buildDesignZip(project), await buildDesignZip(project));
+
+    // Projeto sem os 5 componentes não deve empacotar visual-variants.ts
+    const withoutVariants = instantiateTemplate("em-branco", "Sem Variantes");
+    withoutVariants.content = [
+      {
+        type: "Divider",
+        props: { ...config.components.Divider.defaultProps, id: "div-only" },
+      },
+    ] as typeof withoutVariants.content;
+    const filesWithout = buildDesignFiles({
+      id: "proj-no-variants",
+      name: "Sem Variantes",
+      templateId: "em-branco",
+      createdAt: "",
+      updatedAt: "",
+      data: withoutVariants,
+    });
+    assert.equal("frontend/src/puck/components/visual-variants.ts" in filesWithout, false);
+  });
+
+  it("hardening: preserva estrutura estável no CardGrid e semântica de badgeVariant no KpiCard featured", async () => {
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { getVisualVariantOptions } = await import("../app/puck/components/visual-variants");
+    const { CardGrid } = await import("../app/puck/config/components/card-grid/card-grid");
+    const {
+      KpiCard,
+      getFeaturedBadgeClass,
+    } = await import("../app/puck/config/components/kpi-card/kpi-card");
+
+    // CardGrid: mesma estrutura Card/CardFooter em todas as 4 variantes + botão preservado
+    for (const opt of getVisualVariantOptions("CardGrid")) {
+      const html = renderToStaticMarkup(
+        createElement(CardGrid, {
+          visualVariant: opt.id,
+          heading: "Fluxos",
+          columns: "2",
+          cards: [
+            {
+              icon: "shield",
+              heading: "Segurança",
+              description: "Controle de sessões.",
+              button: { label: "Configurar", url: "#seguranca" },
+            },
+          ],
+        })
+      );
+      assert.match(html, new RegExp(`data-visual-variant="${opt.id}"`));
+      assert.match(html, /data-slot="card"/);
+      assert.match(html, /data-slot="card-footer"/);
+      assert.match(html, /Configurar/);
+    }
+
+    // KpiCard featured: preserva data-variant e contraste próprio sem neutralizar destructive
+    const badgeVariants = ["default", "secondary", "destructive", "outline"] as const;
+    const classesSeen = new Set<string>();
+    for (const bv of badgeVariants) {
+      classesSeen.add(getFeaturedBadgeClass(bv));
+      const html = renderToStaticMarkup(
+        createElement(KpiCard, {
+          visualVariant: "featured",
+          title: "Erros Críticos",
+          value: "18",
+          delta: "+4",
+          trend: "down",
+          icon: "alert-circle",
+          badgeLabel: `Estado ${bv}`,
+          badgeVariant: bv,
+        })
+      );
+      assert.match(html, /data-visual-variant="featured"/);
+      assert.match(html, new RegExp(`data-slot="badge"[^>]*data-variant="${bv}"`));
+      if (bv === "destructive") {
+        assert.match(html, /bg-destructive/);
+        assert.match(html, /text-destructive-foreground/);
+      } else if (bv === "default") {
+        assert.match(html, /bg-primary-foreground/);
+        assert.match(html, /text-primary/);
+      }
+    }
+    assert.equal(classesSeen.size, 4);
+  });
+});
