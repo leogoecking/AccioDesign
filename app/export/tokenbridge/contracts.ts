@@ -37,6 +37,7 @@ const COMPONENT_PATHS: Record<string, string> = {
   AreaChart: "area-chart", BarChart: "bar-chart", LineChart: "line-chart", DonutChart: "donut-chart", SparklineCard: "sparkline-card",
   ActivityTimeline: "activity-timeline", RecordList: "record-list", ProgressCard: "progress-card", AgendaCard: "agenda-card", NotificationList: "notification-list",
   AuthForm: "auth-form", SettingsPanel: "settings-panel", FileUpload: "file-upload", StepperForm: "stepper-form", QuickActions: "quick-actions",
+  AlertBanner: "alert-banner", EmptyState: "empty-state", LoadingState: "loading-state", ConfirmationDialog: "confirmation-dialog", SystemStatus: "system-status",
 };
 
 const COMPONENT_DEPENDENCIES: Record<string, string[]> = {
@@ -56,6 +57,19 @@ const COMPONENT_DEPENDENCIES: Record<string, string[]> = {
     "app/puck/components/error-boundary",
     "app/puck/components/icon",
     "cn"
+  ],
+  "alert-banner": [
+    "app/components/ui/alert",
+    "app/components/ui/badge",
+    "app/components/ui/button",
+    "app/components/ui/rich-button",
+    "app/puck/components/container",
+    "app/puck/components/error-boundary",
+    "app/puck/components/icon",
+    "app/puck/context/is-editor-mode-context",
+    "cn",
+    "lucide-react",
+    "react"
   ],
   "app-sidebar": [
     "@puckeditor/core",
@@ -126,6 +140,20 @@ const COMPONENT_DEPENDENCIES: Record<string, string[]> = {
     "app/puck/components/content",
     "cn"
   ],
+  "confirmation-dialog": [
+    "app/components/ui/alert-dialog",
+    "app/components/ui/badge",
+    "app/components/ui/button",
+    "app/components/ui/card",
+    "app/components/ui/rich-button",
+    "app/puck/components/container",
+    "app/puck/components/error-boundary",
+    "app/puck/components/icon",
+    "app/puck/context/is-editor-mode-context",
+    "cn",
+    "lucide-react",
+    "react"
+  ],
   "dashboard-card": [
     "@puckeditor/core",
     "app/components/ui/card",
@@ -164,6 +192,18 @@ const COMPONENT_DEPENDENCIES: Record<string, string[]> = {
     "app/puck/components/error-boundary",
     "react",
     "recharts"
+  ],
+  "empty-state": [
+    "app/components/ui/badge",
+    "app/components/ui/button",
+    "app/components/ui/card",
+    "app/components/ui/rich-button",
+    "app/puck/components/container",
+    "app/puck/components/error-boundary",
+    "app/puck/components/icon",
+    "app/puck/context/is-editor-mode-context",
+    "cn",
+    "react"
   ],
   "file-upload": [
     "app/components/ui/badge",
@@ -245,6 +285,16 @@ const COMPONENT_DEPENDENCIES: Record<string, string[]> = {
     "app/puck/components/error-boundary",
     "react",
     "recharts"
+  ],
+  "loading-state": [
+    "app/components/ui/bars-spinner",
+    "app/components/ui/card",
+    "app/components/ui/skeleton",
+    "app/components/ui/spinner",
+    "app/puck/components/container",
+    "app/puck/components/error-boundary",
+    "cn",
+    "react"
   ],
   "notification-list": [
     "app/components/ui/badge",
@@ -353,6 +403,16 @@ const COMPONENT_DEPENDENCIES: Record<string, string[]> = {
     "app/puck/components/error-boundary",
     "app/puck/components/visual-slot",
     "app/puck/context/is-editor-mode-context",
+    "cn",
+    "lucide-react",
+    "react"
+  ],
+  "system-status": [
+    "app/components/ui/badge",
+    "app/components/ui/card",
+    "app/components/ui/separator",
+    "app/puck/components/container",
+    "app/puck/components/error-boundary",
     "cn",
     "lucide-react",
     "react"

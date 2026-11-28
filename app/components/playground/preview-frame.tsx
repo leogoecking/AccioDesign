@@ -163,7 +163,7 @@ export function PlaygroundPreviewFrame({
         />
         {mountNode
           ? createPortal(
-              <EditorModeProvider isEditor>
+              <EditorModeProvider isEditor overlayRef={undefined}>
                 <Render config={config} data={data} />
               </EditorModeProvider>,
               mountNode

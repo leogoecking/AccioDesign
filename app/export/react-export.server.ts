@@ -149,7 +149,9 @@ export function buildReactFiles(project: LocalProject, theme: AccioThemeDocument
     Object.hasOwn(files, "src/components/ui/copy-button.tsx") ||
     Object.hasOwn(files, "src/components/ui/label-input.tsx") ||
     Object.hasOwn(files, "src/components/ui/rich-button.tsx") ||
-    Object.hasOwn(files, "src/components/ui/animated-checkbox.tsx");
+    Object.hasOwn(files, "src/components/ui/animated-checkbox.tsx") ||
+    Object.hasOwn(files, "src/components/ui/spinner.tsx") ||
+    Object.hasOwn(files, "src/components/ui/bars-spinner.tsx");
 
   const frontend = {
     ...files,
