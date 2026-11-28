@@ -1312,10 +1312,25 @@ describe("Fase 8.3 — Formulários e interação", () => {
     } = await import("../app/puck/config/components/auth-form/auth-form");
 
     assert.equal(isValidEmailAddress("beatriz@empresa.com.br"), true);
-    assert.equal(isValidEmailAddress("email-invalido"), false);
-    assert.equal(isValidEmailAddress("a@b"), false);
-    assert.equal(isValidEmailAddress("a@.com"), false);
-    assert.equal(isValidEmailAddress("a@empresa..com"), false);
+    assert.equal(isValidEmailAddress("ana.silva+ops@sub-1.empresa.io"), true);
+    for (const badEmail of [
+      "email-invalido",
+      "ana@empresa!.com",
+      "ana@empresa_corp.com",
+      "ana@-empresa.com",
+      "ana@empresa-.com",
+      "ana@empresa.com!",
+      ".ana@empresa.com",
+      "ana.@empresa.com",
+      "ana..silva@empresa.com",
+      "ana(1)@empresa.com",
+      "a@b",
+      "a@.com",
+      "a@empresa..com",
+      `ana@${"a".repeat(64)}.com`,
+    ]) {
+      assert.equal(isValidEmailAddress(badEmail), false, `${badEmail} deve ser inválido`);
+    }
 
     const fields = [
       { label: "E-mail corporativo", name: "email", type: "email" as const, required: true },
@@ -1324,9 +1339,9 @@ describe("Fase 8.3 — Formulários e interação", () => {
       { label: "Código do tenant", name: "tenantCode", type: "text" as const, required: true, disabled: true },
     ];
 
-    // E-mail obrigatório inválido
+    // E-mail obrigatório com caractere inválido no domínio
     const invalidRequired = validateAuthFormSubmission(fields, {
-      email: "sem-arroba",
+      email: "ana@empresa!.com",
       backupEmail: "",
       password: "123",
       tenantCode: "T-01",
@@ -1335,10 +1350,10 @@ describe("Fase 8.3 — Formulários e interação", () => {
     assert.match(invalidRequired.errors.email ?? "", /e-mail válido/);
     assert.equal("tenantCode" in invalidRequired.values, false);
 
-    // E-mail opcional preenchido incorretamente
+    // E-mail opcional preenchido incorretamente (incluindo caractere inválido no domínio)
     const invalidOptional = validateAuthFormSubmission(fields, {
       email: "ana@empresa.com.br",
-      backupEmail: "opcional@",
+      backupEmail: "ana@empresa!.com",
       password: "123",
       tenantCode: "T-01",
     });

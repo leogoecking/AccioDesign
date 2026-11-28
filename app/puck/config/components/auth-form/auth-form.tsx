@@ -97,21 +97,47 @@ function isFieldVisibleInMode(
   return scope === mode;
 }
 
+const HTML_EMAIL_LOCAL_PATTERN = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+$/;
+const HTML_EMAIL_LABEL_PATTERN = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/;
+
 export function isValidEmailAddress(value: string): boolean {
   const trimmed = value.trim();
-  if (!trimmed || /\s/.test(trimmed) || trimmed.includes("..") || trimmed.endsWith(".")) {
+  if (
+    !trimmed ||
+    trimmed.length > 254 ||
+    /\s/.test(trimmed) ||
+    trimmed.includes("..") ||
+    trimmed.endsWith(".")
+  ) {
     return false;
   }
+
   const parts = trimmed.split("@");
   if (parts.length !== 2) return false;
   const [localPart, domainPart] = parts;
-  if (!localPart || !domainPart || domainPart.startsWith(".")) {
+
+  if (
+    !localPart ||
+    localPart.length > 64 ||
+    localPart.startsWith(".") ||
+    localPart.endsWith(".") ||
+    !HTML_EMAIL_LOCAL_PATTERN.test(localPart)
+  ) {
     return false;
   }
+
+  if (!domainPart || domainPart.length > 253 || domainPart.startsWith(".")) {
+    return false;
+  }
+
   const domainLabels = domainPart.split(".");
-  if (domainLabels.length < 2 || domainLabels.some((label) => !label)) {
+  if (
+    domainLabels.length < 2 ||
+    domainLabels.some((label) => !HTML_EMAIL_LABEL_PATTERN.test(label))
+  ) {
     return false;
   }
+
   const tld = domainLabels.at(-1) ?? "";
   return tld.length >= 2;
 }
