@@ -1,6 +1,6 @@
 import type { ComponentConfig } from "@puckeditor/core";
 import { Header, type HeaderProps } from "./header";
-import { booleanRadio, button } from "~/puck/config/fields";
+import { createVisualVariantField, booleanRadio, button } from "~/puck/config/fields";
 
 export type { HeaderProps };
 
@@ -75,6 +75,7 @@ const defaultSecondaryNavigationItems = [
 export const conf: ComponentConfig<HeaderProps> = {
   label: "Cabeçalho",
   fields: {
+    visualVariant: createVisualVariantField("Header"),
     companyName: {
       label: "Nome da marca",
       type: "text",
@@ -144,6 +145,7 @@ export const conf: ComponentConfig<HeaderProps> = {
     },
   },
   defaultProps: {
+    visualVariant: "original",
     companyName: "AccioDesign",
     primaryNavigation: defaultPrimaryNavigationItems,
     secondaryNavigation: defaultSecondaryNavigationItems,

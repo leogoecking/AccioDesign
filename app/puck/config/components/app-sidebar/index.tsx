@@ -1,5 +1,5 @@
 import type { ComponentConfig, Slot } from "@puckeditor/core";
-import { booleanRadio, icon } from "~/puck/config/fields";
+import { createVisualVariantField, booleanRadio, icon } from "~/puck/config/fields";
 import { AppSidebar, type AppSidebarViewProps } from "./app-sidebar";
 
 export type AppSidebarProps = Omit<AppSidebarViewProps, "content"> & { content: Slot };
@@ -7,6 +7,7 @@ export type AppSidebarProps = Omit<AppSidebarViewProps, "content"> & { content: 
 export const conf: ComponentConfig<AppSidebarProps> = {
   label: "Sidebar Lateral",
   fields: {
+    visualVariant: createVisualVariantField("AppSidebar"),
     brandName: {
       type: "text",
       label: "Nome do workspace",
@@ -75,6 +76,7 @@ export const conf: ComponentConfig<AppSidebarProps> = {
     },
   },
   defaultProps: {
+    visualVariant: "original",
     brandName: "AccioAdmin",
     brandSubtitle: "Console v2.4",
     brandIcon: "layout-dashboard",

@@ -135,3 +135,42 @@ node tests/visual-variants.browser.mjs
 - A suíte unitária cobre o contrato [visual-variants.ts](../app/puck/components/visual-variants.ts), o fallback `"original"` para valores ausentes ou desconhecidos, os 40 blocos preservados sem registro de variantes como novos blocos, a renderização SSR de todas as 20 combinações com dados e slots preservados, o registro de `varianteVisual` em `components.md` e `variantesVisuais` em `DESIGN.md`, e o empacotamento seletivo sem `@puckeditor/core` ou campos do editor (`30/30` testes em `11` suítes).
 - A verificação real no navegador valida todas as 20 combinações em desktop (`1440x900`), tablet (`768x1024`) e mobile (`390x844`) sem overflow, fallback legado para `"original"`, **Experimentar** em Ocean Breeze Dark + 3 densidades, **Editar** no Puck com troca imediata na prévia e persistência após recarregamento, paridade entre **Apresentar** e o **frontend React exportado** fora do repositório (`npm install`, `typecheck`, `build` e `vite preview`), além de harness React confirmando identidade DOM, foco, valor digitado e contador interno intactos no slot de `DashboardCard` ao alternar entre as 4 variantes.
 - Capturas registradas em [docs/screenshots/](../docs/screenshots/): `variants-dashboard-card.png`, `variants-kpi-card.png`, `variants-stats.png`, `variants-card-grid.png`, `variants-user-summary-card.png`, `variants-composition-dark.png` e `variants-exported-frontend.png`.
+
+## Variantes de navegação e estrutura (Fase 9.2)
+
+Execute o servidor com um diretório de dados temporário e rode o teste na raiz do projeto, em outro terminal.
+
+```bash
+ACCIO_DATA_DIR="$(mktemp -d)" npm run dev -- --host 127.0.0.1 --port 5222 --strictPort
+```
+
+```bash
+node tests/navigation-layout-variants.browser.mjs
+```
+
+O teste usa Chromium, agent-browser, npm e unzip. As capturas PNG, os relatórios axe e o frontend extraído ficam no diretório temporário impresso pelo teste. Defina `ACCIO_TEST_URL` ou `ACCIO_CHROME` para usar outro servidor ou executável.
+
+| Bloco | Opções adicionadas | Diferenças de composição |
+| --- | --- | --- |
+| AppSidebar | Minimal, Floating, Executive | Navegação compacta, painel com recuo ou marca empilhada com grupos mais espaçados. |
+| Header | Minimal, Centered, Executive | Marca e controles em uma linha, marca central com navegação abaixo ou duas faixas com comandos separados da marca. |
+| PageHeader | Editorial, Compact, Executive | Título em destaque e ações abaixo, faixa de baixa altura ou grade com comandos à direita. |
+| BreadcrumbNav | Minimal, Segmented, Pill | Trilha tipográfica aberta, segmentos em uma faixa comum ou níveis em pílulas independentes. |
+| Footer | Minimal, Columns, Editorial | Links em linhas compactas, informações gerais acima da grade ou marca dominante seguida por uma faixa de metadados. |
+
+### Resultados
+
+- `npm test` passou com 34 testes em 12 suítes. A cobertura inclui as 15 variantes individuais, fallback Original, slots e links preservados, contratos e ZIP determinístico. Typecheck, build, `git diff --check` e detector Impeccable passaram. O repositório não define um script de lint.
+- As três composições passaram em 1440×1000, 768×1024 e 390×844, com Clean Slate Claro e Ocean Breeze Escuro. Também foram exercitados Rail compacto e Topo com os três estilos de AppSidebar. O teste mediu diferenças de tamanho, tipografia ou distribuição nos cinco componentes e conferiu a largura da página após o redimensionamento.
+- O Chromium confirmou a ativação de links por teclado, a abertura de menus com Enter e o fechamento com Escape, incluindo a volta do foco. Nos seis relatórios axe em mobile, as violações detectadas se limitaram aos rótulos de Stats já existentes com o token `muted-foreground` do Ocean Breeze Escuro. O axe marcou como inconclusivos alguns itens parcialmente ocultos pela rolagem horizontal do menu. As novas variantes usam combinações de tokens com mais contraste nos trechos ajustados, preservando a paleta aprovada.
+- Os cinco seletores foram alterados no Puck. O teste conferiu a prévia, o estado salvo após recarregar, a presença das variantes em Experimentar e a igualdade do documento no ZIP. O frontend isolado passou por instalação, typecheck, build e execução. As coordenadas e dimensões medidas dos blocos coincidiram com Apresentar nos três tamanhos. Na composição executiva, a maior diferença normalizada entre os pares de PNGs da apresentação e da exportação foi de 0,0086%.
+
+- Passaram também as regressões da Fase 9.1, de exportação, de navegação, de salvamento do editor e de estabilidade dos slots do frontend. O script de controle de largura também passou contra o build de produção. No servidor de desenvolvimento, ele excedeu o tempo de espera na condição final e uma leitura direta no Chromium confirmou a largura de 1440 px e o modo Centralizado após a transição de Editar para Apresentar.
+
+### Capturas da auditoria
+
+- Composição essencial, com navegação compacta e rodapé em linhas. [Desktop Claro](./screenshots/navigation-variants-essential-light.png)
+- Composição editorial, com AppSidebar flutuante, marca central e rodapé em colunas. [Desktop Escuro](./screenshots/navigation-variants-editorial-dark.png) · [Tablet Escuro](./screenshots/navigation-variants-tablet.png)
+- Composição executiva, com navegação em faixas e destaque para a marca no rodapé. [Desktop Claro](./screenshots/navigation-variants-executive-light.png) · [Mobile Escuro](./screenshots/navigation-variants-mobile.png)
+- Composição executiva com navegação no topo. [Desktop Claro](./screenshots/navigation-variants-topnav.png)
+- A mesma composição executiva executada a partir do ZIP extraído. [Frontend React](./screenshots/navigation-variants-exported.png)

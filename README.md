@@ -240,6 +240,7 @@ Para verificar uma alteração no repositório principal, execute `npm test`, `n
 - Adaptação do TokenBridge.
 - Exportação React executável.
 - Estabilidade do runtime e responsividade global.
+- Variantes visuais de dados, navegação e estrutura no catálogo.
 - Agent Skill e Engineering Quality Gate.
 
 **Próximas etapas**
@@ -251,7 +252,11 @@ Para verificar uma alteração no repositório principal, execute `npm test`, `n
 - Personalização de marca.
 - Exportação de componentes individuais.
 
-**Possibilidades futuras** incluem comparação de propostas e validação visual independente.
+**Possibilidades futuras**
+
+- Smart Presets para sugerir combinações coerentes de variantes e tokens.
+- Smart Composition para sugerir composições de blocos a partir do catálogo.
+- Comparação de propostas e validação visual independente.
 
 ## Licença
 

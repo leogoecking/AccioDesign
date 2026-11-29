@@ -1,5 +1,6 @@
 import type { ComponentConfig } from "@puckeditor/core";
 import {
+  createVisualVariantField,
   badge,
   button,
   padding,
@@ -12,6 +13,7 @@ export type { BreadcrumbNavProps };
 export const conf: ComponentConfig<BreadcrumbNavProps> = {
   label: "Trilha de Navegação",
   fields: {
+    visualVariant: createVisualVariantField("BreadcrumbNav"),
     items: {
       type: "array",
       label: "Níveis anteriores",
@@ -36,6 +38,7 @@ export const conf: ComponentConfig<BreadcrumbNavProps> = {
     padding,
   },
   defaultProps: {
+    visualVariant: "original",
     items: [
       { label: "Console", url: "/" },
       { label: "Operações", url: "#operacoes" },
