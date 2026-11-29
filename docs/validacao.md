@@ -14,6 +14,20 @@ npm run build
 
 `npm test` compila a suíte com esbuild e usa `node:test`. Os testes cobrem templates, persistência, temas, catálogo, estrutura do frontend e determinismo do ZIP. A suíte também confere o frontmatter YAML, as referências e o Engineering Quality Gate nas duas entradas da skill, compara os cinco arquivos portáteis com a fonte canônica e verifica a ausência de `.agents` no ZIP. O typecheck gera tipos de rota e executa o TypeScript. O build gera o cliente e o servidor em `build/`, executável por `npm run start`.
 
+## CI híbrido em pull requests
+
+O CI tem dois caminhos conforme a autoria do PR e o repositório de origem da branch.
+
+| Autor do PR | Origem da branch | Onde validar |
+| --- | --- | --- |
+| `leogoecking` | Próprio AccioDesign | AccioCI, no repositório privado com runner isolado |
+| `leogoecking` | Fork | GitHub Actions em `ubuntu-latest` |
+| Colaborador ou Dependabot | Próprio AccioDesign ou fork | GitHub Actions em `ubuntu-latest` |
+
+O job externo usa o evento `pull_request` e executa `npm ci`, `npm run typecheck`, `npm test` e `npm run build` com Node.js 24. Ele tem permissão `contents: read`, desabilita a persistência das credenciais de checkout e cancela execuções obsoletas do mesmo PR. A execução em forks segue a política de aprovação do GitHub para o repositório. [Workflow do CI externo](../.github/workflows/external-ci.yml) · [Eventos de pull request e forks](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request)
+
+Para revisar um PR interno, use o resultado do AccioCI associado ao SHA atual do PR. O GitHub pode exibir sucesso para um job ignorado pela condição, embora as etapas de validação não tenham rodado. Trate esse resultado como **não executado** ao registrar a evidência. [Comportamento de jobs condicionais](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-jobs-with-conditions)
+
 ## Testes de navegador e pacote
 
 Para evitar usar dados de trabalho, inicie um servidor dedicado em um terminal.
