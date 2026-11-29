@@ -2060,3 +2060,149 @@ describe("Fase 9.1 — Infraestrutura de variantes visuais", () => {
     assert.equal(classesSeen.size, 4);
   });
 });
+
+describe("Fase 9.2 — Variantes de navegação e estrutura", () => {
+  const variants = {
+    AppSidebar: ["minimal", "floating", "executive"],
+    Header: ["minimal", "centered", "executive"],
+    PageHeader: ["editorial", "compact", "executive"],
+    BreadcrumbNav: ["minimal", "segmented", "pill"],
+    Footer: ["minimal", "columns", "editorial"],
+  } as const;
+
+  it("oferece as variantes no Puck e mantém Original como padrão e fallback", async () => {
+    const { getVisualVariantOptions, resolveVisualVariant } = await import("../app/puck/components/visual-variants");
+    assert.equal(Object.keys(config.components).length, 40);
+    for (const name of Object.keys(variants) as (keyof typeof variants)[]) {
+      assert.deepEqual(getVisualVariantOptions(name).map(({ id }) => id), ["original", ...variants[name]]);
+      assert.equal(config.components[name].fields?.visualVariant?.type, "custom");
+      assert.equal(config.components[name].defaultProps?.visualVariant, "original");
+      assert.equal(resolveVisualVariant(name, undefined), "original");
+      assert.equal(resolveVisualVariant(name, "variant-de-outra-versao"), "original");
+    }
+  });
+
+  it("renderiza as variantes com o mesmo conteúdo e mantém a semântica de navegação", async () => {
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { AppSidebar } = await import("../app/puck/config/components/app-sidebar/app-sidebar");
+    const { Header } = await import("../app/puck/config/components/header/header");
+    const { PageHeader } = await import("../app/puck/config/components/page-header/page-header");
+    const { BreadcrumbNav } = await import("../app/puck/config/components/breadcrumb-nav/breadcrumb-nav");
+    const { Footer } = await import("../app/puck/config/components/footer/footer");
+    const { TooltipProvider } = await import("../app/components/ui/tooltip");
+    const { LayoutModeProvider } = await import("../app/puck/context/visual-layout-context");
+
+    const shell = (visualVariant: (typeof variants.AppSidebar)[number] | "original" | undefined,
+      navigationMode: "sidebar" | "rail" | "topnav") => createElement(TooltipProvider, { children: createElement(LayoutModeProvider, {
+        navigationMode,
+        children: createElement(AppSidebar, {
+          visualVariant, brandName: "Workspace", brandSubtitle: "Operações",
+          groups: [{ title: "Principal", items: [{ label: "Pedidos", url: "#pedidos", active: true, badge: "12" }] }],
+          user: { name: "Ana Lima", role: "Gestão" },
+          content: () => createElement("input", { "aria-label": "Filtrar pedidos" }),
+        }),
+      }) });
+    for (const navigationMode of ["sidebar", "rail", "topnav"] as const) {
+      const original = renderToStaticMarkup(shell("original", navigationMode));
+      assert.equal(original, renderToStaticMarkup(shell(undefined, navigationMode)));
+      for (const visualVariant of variants.AppSidebar) {
+        const html = renderToStaticMarkup(shell(visualVariant, navigationMode));
+        assert.match(html, new RegExp(`data-nav-mode="${navigationMode}" data-visual-variant="${visualVariant}"`));
+        assert.match(html, /href="#pedidos" aria-current="page"/);
+        assert.equal(html.split('aria-label="Filtrar pedidos"').length, 2);
+      }
+    }
+
+    const header = (visualVariant?: (typeof variants.Header)[number] | "original") => createElement(Header, {
+      visualVariant, companyName: "Workspace",
+      primaryNavigation: [{ label: "Pedidos", url: "#pedidos" }, { label: "Recursos", items: [{ label: "Guia", url: "#guia" }] }],
+      secondaryNavigation: [{ label: "Conta", url: "#conta" }],
+    });
+    const page = (visualVariant?: (typeof variants.PageHeader)[number] | "original") => createElement(PageHeader, {
+      visualVariant, title: "Pedidos", subtitle: "Resumo da carteira", badge: { label: "Em dia" },
+      actions: [{ label: "Abrir", url: "#abrir" }],
+    });
+    const breadcrumb = (visualVariant?: (typeof variants.BreadcrumbNav)[number] | "original") => createElement(BreadcrumbNav, {
+      visualVariant, items: [{ label: "Console", url: "#console" }], currentPage: "Pedidos", badge: { label: "Em dia" },
+      action: { label: "Atualizar", url: "#atualizar" },
+    });
+    const footer = (visualVariant?: (typeof variants.Footer)[number] | "original") => createElement(Footer, {
+      visualVariant, companyName: "Workspace", tagLine: "Operações", address: "São Paulo",
+      legalLinks: [{ label: "Privacidade", url: "#privacidade" }],
+      navigation: [{ label: "Recursos", url: "#recursos", items: [{ label: "Guia", url: "#guia" }] }],
+    });
+
+    for (const render of [header, page, breadcrumb, footer]) {
+      assert.equal(renderToStaticMarkup(render()), renderToStaticMarkup(render("original")));
+    }
+    assert.match(renderToStaticMarkup(breadcrumb()), /aria-label="breadcrumb"/);
+
+    for (const visualVariant of variants.Header) {
+      const html = renderToStaticMarkup(header(visualVariant));
+      assert.match(html, new RegExp(`data-visual-variant="${visualVariant}"`));
+      assert.match(html, /href="#pedidos"/);
+      assert.match(html, /href="#conta"/);
+      assert.match(html, /aria-label="Abrir menu".*aria-expanded="false"/);
+    }
+    for (const visualVariant of variants.PageHeader) {
+      const html = renderToStaticMarkup(page(visualVariant));
+      assert.match(html, new RegExp(`data-visual-variant="${visualVariant}"`));
+      assert.match(html, /<h1[^>]*>Pedidos<\/h1>/);
+      assert.match(html, /Resumo da carteira/);
+      assert.match(html, /href="#abrir"/);
+      assert.match(html, /Em dia/);
+    }
+    for (const visualVariant of variants.BreadcrumbNav) {
+      const html = renderToStaticMarkup(breadcrumb(visualVariant));
+      assert.match(html, new RegExp(`data-visual-variant="${visualVariant}"`));
+      assert.match(html, /aria-label="Trilha de navegação"/);
+      assert.match(html, /href="#console"/);
+      assert.match(html, /aria-current="page"[^>]*>Pedidos/);
+      assert.match(html, /href="#atualizar"/);
+      assert.match(html, /Em dia/);
+    }
+    for (const visualVariant of variants.Footer) {
+      const html = renderToStaticMarkup(footer(visualVariant));
+      assert.match(html, new RegExp(`data-visual-variant="${visualVariant}"`));
+      for (const value of ["São Paulo", "Operações", 'href="#guia"', 'href="#recursos"', 'href="#privacidade"']) {
+        assert.ok(html.includes(value));
+      }
+    }
+  });
+
+  it("persiste IDs, variantes e slots e os inclui deterministicamente no contrato e no frontend", async () => {
+    const { buildDesignFiles, buildDesignZip } = await import("../app/export/design-export.server");
+    await withTempStore(async (options) => {
+      const project = await createProjectFromTemplate("em-branco", "Navegação e estrutura", options);
+      const block = (type: keyof typeof variants, index: number) => ({
+        type,
+        props: { ...config.components[type].defaultProps, id: `${type}-${index}`, visualVariant: variants[type][index] },
+      });
+      const componentOrder = ["Header", "BreadcrumbNav", "PageHeader", "Footer"] as const;
+      const entries = [0, 1, 2].map((index) => {
+        const sidebar = block("AppSidebar", index);
+        return { ...sidebar, props: { ...sidebar.props, content: componentOrder.map((name) => block(name, index)) } };
+      });
+      project.data.content = entries as typeof project.data.content;
+      await saveProject(project.id, { data: project.data }, options);
+      const saved = await getProject(project.id, options);
+      assert.ok(saved);
+      assert.deepEqual(saved.data.content, entries);
+
+      const files = buildDesignFiles(saved);
+      for (const file of ["design.json", "frontend/src/design.json"]) {
+        assert.deepEqual(JSON.parse(files[file]).content, entries);
+      }
+      for (const [, ids] of Object.entries(variants)) {
+        for (const id of ids) {
+          assert.ok(files["DESIGN.md"].includes(`"id": "${id}"`));
+          assert.ok(files["components.md"].includes(`"varianteVisual":{"id":"${id}"`));
+        }
+      }
+      assert.ok(files["frontend/src/puck/components/visual-variants.ts"]);
+      assert.equal(JSON.parse(files["frontend/package.json"]).dependencies["@puckeditor/core"], undefined);
+      assert.deepEqual(await buildDesignZip(saved), await buildDesignZip(saved));
+    });
+  });
+});

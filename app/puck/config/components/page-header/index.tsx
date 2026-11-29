@@ -1,5 +1,6 @@
 import type { ComponentConfig } from "@puckeditor/core";
 import {
+  createVisualVariantField,
   badge,
   booleanRadio,
   buttons,
@@ -13,6 +14,7 @@ export type { PageHeaderProps };
 export const conf: ComponentConfig<PageHeaderProps> = {
   label: "Cabeçalho de Página",
   fields: {
+    visualVariant: createVisualVariantField("PageHeader"),
     title: {
       type: "text",
       label: "Título",
@@ -29,6 +31,7 @@ export const conf: ComponentConfig<PageHeaderProps> = {
     padding,
   },
   defaultProps: {
+    visualVariant: "original",
     title: "Painel Operacional",
     subtitle:
       "Visão consolidada de indicadores, filas de atendimento e registros recentes.",

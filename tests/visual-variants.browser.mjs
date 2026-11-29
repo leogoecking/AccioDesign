@@ -498,8 +498,11 @@ async function main() {
       await saveProject(proj.id, doc, `Variantes ${spec.name}`);
       await client.setViewport(1440, 900, false);
       await client.goto(`${BASE_URL}/projects/${proj.id}`);
+      // The PageHeader that introduces the gallery has its own variant marker.
+      const comparisonBlocks = `Array.from(document.querySelectorAll('[data-visual-variant]'))
+        .filter((block) => !block.querySelector("h1"))`;
       await client.waitFor(
-        `document.querySelectorAll('[data-visual-variant]').length >= 5`,
+        `(${comparisonBlocks}).length === 5`,
         10000,
         `${spec.name} variants rendered`
       );
@@ -507,8 +510,9 @@ async function main() {
       // Verify all 4 variants + fallback ("original") and distinct computed style signatures
       const sigs = await client.eval(`(() => {
         const expected = ${JSON.stringify(spec.variants)};
-        const nodes = expected.map((v) => document.querySelector('[data-visual-variant="' + v + '"]'));
-        const fallbackNodes = document.querySelectorAll('[data-visual-variant="original"]');
+        const blocks = ${comparisonBlocks};
+        const nodes = expected.map((v) => blocks.find((el) => el.dataset.visualVariant === v));
+        const fallbackNodes = blocks.filter((el) => el.dataset.visualVariant === "original");
         const metrics = nodes.map((el) => {
           if (!el) return null;
           const card = el.matches('[data-slot="card"]') ? el : el.querySelector('[data-slot="card"]') || el.firstElementChild || el;

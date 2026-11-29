@@ -1,12 +1,13 @@
 import type { ComponentConfig } from "@puckeditor/core";
 import { Footer, type FooterProps } from "./footer";
-import { padding } from "~/puck/config/fields";
+import { createVisualVariantField, padding } from "~/puck/config/fields";
 
 export type { FooterProps };
 
 export const conf: ComponentConfig<FooterProps> = {
   label: "Rodapé",
   fields: {
+    visualVariant: createVisualVariantField("Footer"),
     companyName: {
       label: "Nome da organização",
       type: "text",
@@ -69,6 +70,7 @@ export const conf: ComponentConfig<FooterProps> = {
     padding,
   },
   defaultProps: {
+    visualVariant: "original",
     padding: { top: "medium", bottom: "medium" },
     companyName: "AccioDesign",
     tagLine: "Laboratório visual de interfaces administrativas com Puck e shadcn/ui.",

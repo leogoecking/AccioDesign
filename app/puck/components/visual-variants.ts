@@ -135,6 +135,116 @@ export const VISUAL_VARIANT_REGISTRY = {
         "Cabeçalho em faixa tonal, linhas confortáveis com avatar contornado e rodapé integrado.",
     },
   ],
+  AppSidebar: [
+    {
+      id: "original",
+      label: "Original",
+      description: "Estrutura padrão com marca, grupos de navegação e perfil.",
+    },
+    {
+      id: "minimal",
+      label: "Minimalista",
+      description: "Navegação enxuta com faixa estreita, rótulos diretos e marca discreta.",
+    },
+    {
+      id: "floating",
+      label: "Flutuante",
+      description: "Painel de navegação destacado, com respiro próprio ao lado do conteúdo.",
+    },
+    {
+      id: "executive",
+      label: "Executivo",
+      description: "Marca em destaque, divisões entre grupos e perfil com maior presença.",
+    },
+  ],
+  Header: [
+    {
+      id: "original",
+      label: "Original",
+      description: "Cabeçalho em uma faixa, com marca central e navegação lateral.",
+    },
+    {
+      id: "minimal",
+      label: "Minimalista",
+      description: "Marca à esquerda, menus contíguos e ações na mesma linha.",
+    },
+    {
+      id: "centered",
+      label: "Centralizado",
+      description: "Marca em uma linha central e navegação reunida abaixo.",
+    },
+    {
+      id: "executive",
+      label: "Executivo",
+      description: "Marca em corpo maior e faixa de navegação com ações alinhadas.",
+    },
+  ],
+  PageHeader: [
+    {
+      id: "original",
+      label: "Original",
+      description: "Título e subtítulo em bloco com ações na lateral.",
+    },
+    {
+      id: "editorial",
+      label: "Editorial",
+      description: "Título amplo com subtítulo de leitura confortável e ações abaixo.",
+    },
+    {
+      id: "compact",
+      label: "Compacto",
+      description: "Título e contexto próximos, com ações em uma faixa de baixa altura.",
+    },
+    {
+      id: "executive",
+      label: "Executivo",
+      description: "Título de presença e comandos reunidos em uma área lateral.",
+    },
+  ],
+  BreadcrumbNav: [
+    {
+      id: "original",
+      label: "Original",
+      description: "Trilha com separadores, badge e ação em um painel.",
+    },
+    {
+      id: "minimal",
+      label: "Minimalista",
+      description: "Trilha em linha aberta, com o nível atual destacado pela tipografia.",
+    },
+    {
+      id: "segmented",
+      label: "Segmentado",
+      description: "Níveis organizados em segmentos retangulares que podem quebrar linha.",
+    },
+    {
+      id: "pill",
+      label: "Pílula",
+      description: "Níveis em pílulas independentes, com destaque para a página atual.",
+    },
+  ],
+  Footer: [
+    {
+      id: "original",
+      label: "Original",
+      description: "Marca e informações à esquerda, grupos de links à direita.",
+    },
+    {
+      id: "minimal",
+      label: "Minimalista",
+      description: "Marca discreta e grupos de links dispostos em linhas compactas.",
+    },
+    {
+      id: "columns",
+      label: "Colunas",
+      description: "Informações da organização em faixa superior e links em colunas abaixo.",
+    },
+    {
+      id: "editorial",
+      label: "Editorial",
+      description: "Marca dominante sobre a composição, com navegação em uma grade espaçada.",
+    },
+  ],
 } as const satisfies Record<string, readonly VisualVariantDefinition[]>;
 
 export type VariantSupportedComponent = keyof typeof VISUAL_VARIANT_REGISTRY;
