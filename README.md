@@ -225,7 +225,7 @@ O ZIP é gerado localmente do projeto salvo. Comece em `frontend/src/main.tsx` p
 ## Arquitetura e desenvolvimento
 
 - [Arquitetura, persistência e limitações](./docs/arquitetura.md). Catálogo de blocos, temas, layout responsivo, segurança, exportação e identidade dos slots React.
-- [Validação e regressões](./docs/validacao.md). Comandos de teste, execução independente do frontend, matriz responsiva e resultados históricos.
+- [Validação e regressões](./docs/validacao.md). CI híbrido, comandos de teste, execução independente do frontend, matriz responsiva e resultados históricos.
 - [Avisos e dependências de terceiros](./THIRD_PARTY_NOTICES.md). Origem, adaptações e licenças de Puck, puck-configs, Tweakcn, shadcn/ui, Spell UI, Recharts e TokenBridge.
 
 Para verificar uma alteração no repositório principal, execute `npm test`, `npm run typecheck` e `npm run build`.
